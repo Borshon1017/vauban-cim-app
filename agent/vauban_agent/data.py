@@ -1,6 +1,6 @@
 """Everything the agent can read. All of it is already public:
 - the city layers in public/data/*.geojson (the same files the map draws)
-- get_hotspots(): 50 m squares with reports from at least 3 different people, plus approved comments
+- get_hotspots(): 50 m squares from the first report, plus approved comments. An optional daily reset (private.settings map_today_only = 1) limits the map to today's reports (Paris time). It is off by default.
 - category names from src/i18n.js
 There is deliberately no path to the private reports table.
 """

@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" translate="no">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f2f5f8" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#131d28" media="(prefers-color-scheme: dark)" />
+  <meta name="google" content="notranslate" />
+  <meta name="theme-color" content="#f2f5f8" />
   <meta name="description" content="Dis-nous comment tu vis tes déplacements dans le quartier Vauban. Sans nom ni e-mail. Projet de recherche NextGenMobility." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230e1b2a'/%3E%3Cpath d='M16 6a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z' fill='%232d5bff'/%3E%3C/svg%3E" />
-  <title>Carte Vauban</title>
+  <title>Vauban GO</title>
   <script>try{var l=localStorage.getItem("lang");if(l&&l!=="fr"){document.documentElement.lang=l;document.documentElement.classList.add("i18n-pending")}}catch(e){}</script>
   <style>.i18n-pending #topbar,.i18n-pending #legend,.i18n-pending #dock{visibility:hidden}</style>
 </head>
@@ -19,8 +19,12 @@
       <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
       <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
       <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.9.7c0 1.7-2.5 2.2-2.5 3.9M12 17h.01"/></symbol>
       <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
       <symbol id="i-cube" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.600 5.100A9.800 9.800 0 0 1 12 5c6.400 0 10 7 10 7a17 17 0 0 1-3.200 4M6.600 6.600C3.900 8.300 2 12 2 12s3.600 7 10 7c1.600 0 3-.4 4.300-1"/><path d="M9.900 9.900a3 3 0 0 0 4.200 4.200"/></symbol>
       <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
       <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
@@ -45,7 +49,7 @@
   <header id="topbar">
     <div class="brand">
       <svg class="ic brand-mark" aria-hidden="true"><use href="#i-pin"/></svg>
-      <div><b>Vauban</b><span data-i18n="brand.sub">Carte de mobilité</span></div>
+      <div><b>Vauban GO</b><span data-i18n="brand.sub">Carte de mobilité</span></div>
     </div>
     <div class="top-actions">
       <div class="seg" id="lang" role="group" data-i18n-aria="lang.label">
@@ -55,17 +59,20 @@
       <button id="btn-chat" class="round" type="button" aria-pressed="false" aria-controls="chat" data-i18n-aria="btn.chat.label"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></button>
       <button id="btn-settings" class="round" type="button" data-i18n-aria="btn.settings.label"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></button>
       <button id="btn-info" class="round" type="button" data-i18n-aria="btn.info.label"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button>
+      <button id="btn-tour" class="round" type="button" data-i18n-aria="tour.btn.label"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg></button>
     </div>
   </header>
 
+  <!-- place search: its own box, centred at the top -->
+  <div id="search" role="search">
+    <span class="search-glow" aria-hidden="true"></span>
+    <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+    <input id="search-input" type="text" inputmode="search" name="vauban-place-q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-list" data-i18n-ph="search.ph" data-i18n-aria="search.label">
+    <button id="search-clear" class="search-x" type="button" hidden data-i18n-aria="search.clear"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <ul id="search-list" role="listbox" hidden data-i18n-aria="search.results"></ul>
+    <p id="search-note" role="status" hidden></p>
+  </div>
   <div id="maptools">
-    <div id="search" role="search">
-      <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
-      <input id="search-input" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-list" data-i18n-ph="search.ph" data-i18n-aria="search.label">
-      <button id="search-clear" class="search-x" type="button" hidden data-i18n-aria="search.clear"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
-      <ul id="search-list" role="listbox" hidden data-i18n-aria="search.results"></ul>
-      <p id="search-note" role="status" hidden></p>
-    </div>
     <div class="mt-row">
     <div class="seg topic" id="topic" role="group" data-i18n-aria="topic.label">
       <button type="button" data-topic="safety" aria-pressed="true" data-i18n="topic.safety">Sécurité</button>
@@ -73,6 +80,7 @@
       <button type="button" data-topic="obstacle" aria-pressed="false" data-i18n="topic.obstacle">Obstacles</button>
     </div>
     <button id="btn-3d" class="round" type="button" aria-pressed="false" data-i18n-aria="btn.3d.label"><svg class="ic" aria-hidden="true"><use href="#i-cube"/></svg></button>
+    <button id="btn-layers" class="round" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="layers-pop" data-i18n-aria="btn.layers.label"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></button>
     </div>
     <div id="legend" data-i18n-aria="legend.label">
       <span class="lg-dots"><span><i class="dot bad"></i><span id="lg-bad"></span></span>
@@ -81,6 +89,27 @@
       <span id="lg-hint" hidden></span>
       <small id="count"></small>
     </div>
+    <p id="local-badge" class="local-badge" hidden><span data-i18n="local.badge"></span></p>
+  </div>
+
+  <!-- layers: small sheet next to the 3D button -->
+  <div id="layers-pop" class="layers-pop" role="dialog" aria-labelledby="layers-title" hidden>
+    <div class="lp-head">
+      <h2 id="layers-title" data-i18n="layers.title">Calques</h2>
+      <button id="layers-close" class="lp-x" type="button" data-i18n-aria="layers.close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="lp-list">
+      <label><input type="checkbox" data-layer="buildings"><span data-i18n="layer.buildings"></span></label>
+      <label><input type="checkbox" data-layer="trees"><span data-i18n="layer.trees"></span></label>
+      <label><input type="checkbox" data-layer="crossings"><span data-i18n="layer.crossings"></span></label>
+      <label><input type="checkbox" data-layer="lamps"><span data-i18n="layer.lamps"></span></label>
+      <label><input type="checkbox" data-layer="signals"><span data-i18n="layer.signals"></span></label>
+      <label><input type="checkbox" data-layer="benches"><span data-i18n="layer.benches"></span></label>
+      <label><input type="checkbox" data-layer="parking"><span data-i18n="layer.parking"></span></label>
+      <label><input type="checkbox" data-layer="bus"><span data-i18n="layer.bus"></span></label>
+      <label><input type="checkbox" data-layer="basepoi"><span data-i18n="layer.basepoi"></span></label>
+    </div>
+    <p class="muted hint" data-i18n="settings.layers.note"></p>
   </div>
 
   <div id="banner" role="alert" hidden data-i18n="err.nobackend"></div>
@@ -98,6 +127,7 @@
 
     <div id="modebar" class="bar" hidden role="dialog" aria-labelledby="mode-title">
       <p id="mode-title" class="bar-title" data-i18n="mode.title">Comment veux-tu signaler ?</p>
+      <button id="mode-cancel" class="bar-x" type="button" data-i18n-aria="mode.cancel" aria-label="Annuler"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       <button id="mode-now" class="mode" type="button">
         <span class="mode-ic"><svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg></span>
         <span class="mode-tx"><b data-i18n="mode.now.title">Je suis ici maintenant</b><span data-i18n="mode.now.sub"></span></span>
@@ -108,10 +138,10 @@
         <span class="mode-tx"><b data-i18n="mode.later.title">Je me souviens d’un endroit</b><span data-i18n="mode.later.sub"></span></span>
         <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg>
       </button>
-      <button id="mode-cancel" class="link" type="button" data-i18n="mode.cancel">Annuler</button>
     </div>
 
     <div id="pickbar" class="bar" hidden>
+      <button id="btn-pick-cancel" class="bar-x" type="button" data-i18n-aria="pick.cancel" aria-label="Annuler"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       <p id="pick-help" role="status" aria-live="polite"></p>
       <div class="row">
         <button id="btn-gps" class="btn soft" type="button"><svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg><span data-i18n="pick.retry">Réessayer</span></button>
@@ -119,7 +149,6 @@
       </div>
       <div class="row center">
         <button id="btn-pick-switch" class="link" type="button" data-i18n="pick.switch">Changer de mode</button>
-        <button id="btn-pick-cancel" class="link" type="button" data-i18n="pick.cancel">Annuler</button>
       </div>
     </div>
   </div>
@@ -280,8 +309,8 @@
   <div id="consent" class="modal" role="dialog" aria-modal="true" aria-labelledby="c-title" hidden>
     <div class="card scroll">
       <div class="brandrow">
-        <div class="logos" aria-label="VaubanGo · JUNIA">
-          <img src="/brand/vaubango.png" alt="VaubanGo" width="640" height="393">
+        <div class="logos" aria-label="Vauban GO · JUNIA">
+          <img src="/brand/vaubango.png" alt="Vauban GO" width="640" height="393">
           <span class="sep" aria-hidden="true"></span>
           <img src="/brand/junia.png" alt="JUNIA" width="560" height="363">
         </div>
@@ -302,12 +331,23 @@
     </div>
   </div>
 
+  <!-- offer of the guided tour (shown once) -->
+  <div id="tour-offer" class="modal" role="dialog" aria-modal="true" aria-labelledby="to-title" hidden>
+    <div class="card">
+      <h2 id="to-title" data-i18n="tour.offer.title"></h2>
+      <p data-i18n="tour.offer.text"></p>
+      <button id="to-go" class="btn primary wide" type="button" data-i18n="tour.offer.go"></button>
+      <button id="to-later" class="btn soft wide" type="button" data-i18n="tour.offer.later"></button>
+    </div>
+  </div>
+
   <!-- info / privacy -->
   <div id="info" class="modal" role="dialog" aria-modal="true" aria-labelledby="i-title" hidden>
     <div class="card scroll">
+      <button id="i-close" class="lp-x card-x" type="button" data-i18n-aria="info.close" aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       <div class="brandrow">
-        <div class="logos" aria-label="VaubanGo · JUNIA">
-          <img src="/brand/vaubango.png" alt="VaubanGo" width="640" height="393">
+        <div class="logos" aria-label="Vauban GO · JUNIA">
+          <img src="/brand/vaubango.png" alt="Vauban GO" width="640" height="393">
           <span class="sep" aria-hidden="true"></span>
           <img src="/brand/junia.png" alt="JUNIA" width="560" height="363">
         </div>
@@ -357,35 +397,71 @@
       <h3 data-i18n="info.h3"></h3><p data-i18n-html="info.p3"></p>
       <h3 data-i18n="info.h4"></h3><p data-i18n-html="info.p4"></p>
       <h3 data-i18n="info.h5"></h3><p data-i18n-html="info.p5"></p>
+      <button id="i-tour" class="link tour-link" type="button" data-i18n="info.tour"></button>
+      <p class="muted hint" data-i18n="info.credits"></p>
       <p class="muted" id="info-version"></p>
-      <button id="i-close" class="btn primary wide" type="button" data-i18n="info.close"></button>
     </div>
   </div>
 
-  <!-- settings (experimental options live here, away from the main screen) -->
+  <!-- settings: which map layers to show -->
   <div id="settings" class="modal" role="dialog" aria-modal="true" aria-labelledby="s-title" hidden>
     <div class="card scroll">
-      <h2 id="s-title" data-i18n="settings.title">Réglages</h2>
-      <label class="switch-row" for="set-chat" id="set-chat-row">
-        <span class="switch-tx"><b data-i18n="settings.exp.title">Assistant (expérimental)</b><span data-i18n="settings.exp.desc"></span></span>
-        <input type="checkbox" id="set-chat" role="switch" class="switch">
-      </label>
-      <fieldset class="layers">
-        <legend data-i18n="settings.layers">Couches de la carte</legend>
-        <div class="chips">
-          <label><input type="checkbox" data-layer="buildings"><span data-i18n="layer.buildings"></span></label>
-          <label><input type="checkbox" data-layer="trees"><span data-i18n="layer.trees"></span></label>
-          <label><input type="checkbox" data-layer="crossings"><span data-i18n="layer.crossings"></span></label>
-          <label><input type="checkbox" data-layer="lamps"><span data-i18n="layer.lamps"></span></label>
-          <label><input type="checkbox" data-layer="signals"><span data-i18n="layer.signals"></span></label>
-          <label><input type="checkbox" data-layer="benches"><span data-i18n="layer.benches"></span></label>
-          <label><input type="checkbox" data-layer="parking"><span data-i18n="layer.parking"></span></label>
-          <label><input type="checkbox" data-layer="bus"><span data-i18n="layer.bus"></span></label>
-          <label><input type="checkbox" data-layer="basepoi"><span data-i18n="layer.basepoi"></span></label>
+      <div class="s-head">
+        <h2 id="s-title" data-i18n="settings.title">Réglages</h2>
+        <button id="s-close" class="lp-x" type="button" data-i18n-aria="settings.close" aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="menu-extra">
+        <div class="seg" role="group" data-i18n-aria="lang.label">
+          <button type="button" data-lang="fr" aria-pressed="true" lang="fr">FR</button>
+          <button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button>
         </div>
-        <p class="muted hint" data-i18n="settings.layers.note"></p>
+        <button id="set-info" class="btn soft" type="button"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span data-i18n="btn.info.label"></span></button>
+        <button id="set-tour" class="btn soft" type="button"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><span data-i18n="info.tour"></span></button>
+      </div>
+      <fieldset class="src">
+        <legend data-i18n="settings.source.legend">Source des données</legend>
+        <label class="switch"><input type="checkbox" id="set-local" role="switch"><span class="sw-box" aria-hidden="true"></span><span class="sw-tx" data-i18n="settings.source.label"></span></label>
+        <p class="muted hint" id="src-note"></p>
+        <div id="local-tools" class="local-tools" hidden>
+          <p class="muted hint" id="local-stats" role="status"></p>
+          <div class="tool-row">
+            <button id="loc-export" class="btn soft" type="button" data-i18n="local.export"></button>
+            <button id="loc-import" class="btn soft" type="button" data-i18n="local.import"></button>
+            <button id="loc-reset" class="btn soft" type="button" data-i18n="local.reset"></button>
+          </div>
+          <input id="loc-file" type="file" accept=".json,application/json" hidden>
+          <p class="muted hint" id="loc-msg" role="status"></p>
+          <p class="muted hint" data-i18n="local.format.link"></p>
+        </div>
       </fieldset>
-      <button id="s-close" class="btn primary wide" type="button" data-i18n="settings.close">Fermer</button>
+
+      <fieldset class="src">
+        <legend data-i18n="settings.map.legend">Signalements affichés</legend>
+        <label class="switch"><input type="checkbox" id="set-today" role="switch"><span class="sw-box" aria-hidden="true"></span><span class="sw-tx" data-i18n="settings.today.label"></span></label>
+        <p class="muted hint" id="today-note"></p>
+      </fieldset>
+
+      <details id="byo" class="srv" hidden>
+        <summary><span data-i18n="byo.summary">Assistant IA</span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+        <p class="muted hint" data-i18n="byo.note"></p>
+        <p class="muted hint" id="byo-unavail" data-i18n="byo.unavailable" hidden></p>
+        <div id="byo-form" class="byo-form" style="display:grid;gap:12px">
+          <p class="ai-state" id="byo-state" role="status"></p>
+          <p class="byo-mask" id="byo-mask" hidden></p>
+          <label class="field" for="byo-prov"><span data-i18n="byo.provider"></span><select id="byo-prov"></select></label>
+          <a id="byo-link" class="byo-link" href="#" target="_blank" rel="noopener noreferrer" hidden></a>
+          <label class="field" for="byo-key"><span data-i18n="byo.key"></span>
+            <span class="pw"><input type="password" id="byo-key" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="byo-eye" class="pw-eye" type="button" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button></span></label>
+          <label class="field" for="byo-model"><span data-i18n="byo.model"></span><input type="text" id="byo-model" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <p class="msg fld-st" id="byo-err" role="alert"></p>
+          <p class="msg fld-st" id="byo-ok" role="status"></p>
+          <div class="tool-row">
+            <button id="byo-save" class="btn primary" type="button" data-i18n="byo.save"></button>
+            <button id="byo-rm" class="btn soft" type="button" data-i18n="byo.remove" hidden></button>
+          </div>
+        </div>
+      </details>
+
     </div>
   </div>
 
@@ -405,6 +481,16 @@
       <p class="chat-note" data-i18n="chat.note"></p>
     </div>
   </section>
+
+  <!-- in-app confirm (replaces window.confirm) -->
+  <div id="confirm" class="modal" role="alertdialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby="cf-text" hidden style="z-index:25">
+    <div class="card">
+      <button id="cf-close" class="lp-x card-x" type="button" data-i18n-aria="confirm.cancel" aria-label="Annuler"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <h2 id="cf-title" style="padding-right:52px"></h2>
+      <p id="cf-text"></p>
+      <div id="cf-actions" class="cf-actions"></div>
+    </div>
+  </div>
 
   <div id="toast" role="status" aria-live="polite" hidden></div>
   <div id="detail" class="detail" hidden role="dialog"></div>

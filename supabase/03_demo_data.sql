@@ -1,5 +1,7 @@
 -- Vauban-CIM · OPTIONAL demo data so the map isn't empty in the presentation.
 -- Creates ~300 fake reports (new questionnaires) around four safety hotspots and three crowd hotspots, all flagged is_demo = true.
+-- Times are spread between today's midnight (Paris) and now, because the public map shows only today's reports
+-- (07_today_only_k1.sql). Run this file the day you present; tomorrow the demo rows will no longer show on the map.
 -- Remove them before real use:   delete from private.feedback where is_demo;
 -- (all four spots are inside the Vauban-Esquermes boundary from 02_study_area.sql)
 insert into private.feedback
@@ -45,7 +47,7 @@ from (values
   (3.0431, 50.6368, 'crowd',  'calm',    'crowd_calm',     'walk',  25, array['Always quiet here', 'Perfect place to study outside', 'Jamais de monde'])
 ) as h(lon, lat, topic, feeling, category, mode, n, cm)
 cross join lateral generate_series(1, h.n) as g(i)
-cross join lateral (select now() - (random() * interval '25 days') as ts where g.i > 0) as t;   -- references g.i so each row gets its own random time
+cross join lateral (select (date_trunc('day', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris') + random() * (now() - (date_trunc('day', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris')) as ts where g.i > 0) as t;   -- references g.i so each row gets its own random time
 
 -- demo obstacles (emoji on the map when zoomed in)
 insert into private.obstacles (geom, emoji, age_group, source, occurred_at, time_of_day, status, consent_version, session_id, is_demo, created_at)
@@ -55,4 +57,4 @@ from (values
   (3.04890, 50.63220, '🛴'), (3.04905, 50.63232, '🛴'), (3.04400, 50.63420, '🌳'), (3.04750, 50.63720, '💧'),
   (3.04600, 50.63300, '⛔'), (3.04180, 50.63150, '🚲'), (3.04250, 50.63250, '📦'), (3.04050, 50.63600, '🏗️')
 ) as o(lon, lat, emoji)
-cross join lateral (select now() - (random() * interval '20 days') as ts where o.lon > 0) as t;
+cross join lateral (select (date_trunc('day', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris') + random() * (now() - (date_trunc('day', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris')) as ts where o.lon > 0) as t;

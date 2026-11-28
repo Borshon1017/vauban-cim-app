@@ -1,0 +1,5 @@
+/* Dev-only: the "Configure servers" section of Settings (see dev-servers.js). Not part of the production build.
+   The shared field styles (.srv, .pw, .fld-st) are in style.css. */
+#cfg-msg[data-kind=warn]{color:var(--bad);font-weight:650}
+#cfg-msg[data-kind=err]{color:var(--bad);font-weight:650}
+#cfg-msg[data-kind=ok]{color:#16794c;font-weight:650}

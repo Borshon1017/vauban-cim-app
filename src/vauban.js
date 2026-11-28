@@ -46,3 +46,18 @@ export function snapInside(lng, lat, accuracyM) {
   }
   return null;
 }
+
+// Nothing outside the district is ever shown. A snapped square centre near the edge can fall a few metres outside,
+// so a point is kept when it is inside or within TOLERANCE_M of the boundary.
+export const TOLERANCE_M = 40;
+export function nearVauban(lng, lat, toleranceM = TOLERANCE_M) {
+  return inVauban(lng, lat) || nearestEdge(lng, lat).d <= toleranceM;
+}
+// FeatureCollection of points -> the same collection without the features outside the district
+export function onlyInVauban(fc) {
+  if (!fc || !Array.isArray(fc.features)) return fc;
+  return { ...fc, features: fc.features.filter((f) => {
+    const c = f && f.geometry && f.geometry.coordinates;
+    return Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]) && nearVauban(c[0], c[1]);
+  }) };
+}

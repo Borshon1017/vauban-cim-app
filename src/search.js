@@ -5,10 +5,10 @@ import maplibregl from 'maplibre-gl';
 const API = 'https://photon.komoot.io/api/';
 const MIN_CHARS = 3, DEBOUNCE_MS = 350, FLY_ZOOM = 17.5;
 
-export function initSearch({ map, t, getLang, bounds, maxZoom }) {
+export function initSearch({ map, t, getLang, bounds, inArea, maxZoom, canReport = () => false, onReport = () => {} }) {
   const $ = (id) => document.getElementById(id);
   const box = $('search'), input = $('search-input'), list = $('search-list'), clear = $('search-clear'), note = $('search-note');
-  const inside = ([x, y]) => x >= bounds[0][0] && x <= bounds[1][0] && y >= bounds[0][1] && y <= bounds[1][1];
+  const inside = ([x, y]) => x >= bounds[0][0] && x <= bounds[1][0] && y >= bounds[0][1] && y <= bounds[1][1] && (!inArea || inArea(x, y));   // only places in Vauban
   let timer = 0, ctl = null, items = [], active = -1, marker = null;
 
   const line = (p) => {                                    // second line: street + number, then the city
@@ -23,6 +23,7 @@ export function initSearch({ map, t, getLang, bounds, maxZoom }) {
     clearTimeout(timer); if (ctl) ctl.abort();
     input.value = ''; clear.hidden = true; setNote(null); close();
     if (marker) { marker.remove(); marker = null; }
+    document.body.classList.remove('has-search-pin');
   }
   function setActive(i) {
     active = i;
@@ -49,15 +50,24 @@ export function initSearch({ map, t, getLang, bounds, maxZoom }) {
     const [lng, lat] = f.geometry.coordinates;
     input.value = title(f.properties); close(); input.blur();
     if (marker) marker.remove();
-    const el = document.createElement('div'); el.className = 'search-pin'; el.setAttribute('aria-hidden', 'true');
+    // the pin, with a "Report here" button on top when the place is inside Vauban (reports are only for the district)
+    const el = document.createElement('div'); el.className = 'search-mark';
+    const pinEl = document.createElement('div'); pinEl.className = 'search-pin'; pinEl.setAttribute('aria-hidden', 'true');
+    el.appendChild(pinEl);
+    if (canReport(lng, lat)) {
+      const go = document.createElement('button'); go.type = 'button'; go.className = 'search-go'; go.textContent = t('search.report');
+      go.addEventListener('click', (e) => { e.stopPropagation(); onReport(lng, lat); });
+      el.appendChild(go); setNote(null);
+    } else setNote('search.outside');
     marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([lng, lat]).addTo(map);
+    document.body.classList.toggle('has-search-pin', canReport(lng, lat));   // while a reportable search pin is shown, its own "Report here" replaces the main report button
     map.flyTo({ center: [lng, lat], zoom: Math.min(FLY_ZOOM, maxZoom), duration: 700 });
   }
 
   async function run(q) {
     if (ctl) ctl.abort();
     ctl = new AbortController();
-    const url = `${API}?q=${encodeURIComponent(q)}&limit=6&lang=${getLang() === 'en' ? 'en' : 'fr'}&lat=50.637&lon=3.045&bbox=${bounds[0][0]},${bounds[0][1]},${bounds[1][0]},${bounds[1][1]}`;
+    const url = `${API}?q=${encodeURIComponent(q)}&limit=12&lang=${getLang() === 'en' ? 'en' : 'fr'}&lat=50.637&lon=3.045&bbox=${bounds[0][0]},${bounds[0][1]},${bounds[1][0]},${bounds[1][1]}`;
     try {
       const r = await fetch(url, { signal: ctl.signal });
       if (!r.ok) throw new Error(r.status);

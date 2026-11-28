@@ -12,7 +12,7 @@ def client(model=None, **kw):
 
 
 def test_health():
-    assert client().get("/api/health").json() == {"ok": True, "llm": False}
+    assert client().get("/api/health").json() == {"ok": True, "llm": False, "byok": True}
 
 
 def test_no_key_means_503():

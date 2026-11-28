@@ -43,7 +43,7 @@ def test_the_data_layer_has_no_way_to_read_private_reports():
 
 def test_hotspots_say_what_is_not_available(ctx):
     note = tools.get_hotspots(ctx, topic="safety")["privacy"]
-    assert "at least 3 different people" in note and "time of day" in note
+    assert "from the first report" in note and "time of day" in note
 
 
 def test_every_public_square_has_at_least_3_reports(ctx):

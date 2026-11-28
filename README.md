@@ -1,20 +1,20 @@
-# Vauban map
+# Vauban GO
 
 A phone-first web app where people mark places in the Vauban-Esquermes neighbourhood of Lille and say how they feel there: safe or not, crowded or calm. We built it as a student project at JUNIA for NextGenMobility, a research project on how young people get around the city.
 
-Reports go into a private PostGIS database. The public map never shows a single report, only 50 m squares where at least three different people said something. Researchers see the raw data, everyone else sees the grouped picture.
+Reports go into a private PostGIS database. The public map never shows a single report, only 50 m squares where at least one person said something, shown from the first report. The team can switch on a daily reset (`map_today_only = 1`) so the map only shows reports sent today (Paris time). It is off by default. Nothing is ever deleted: reports stay stored for the researchers. Researchers see the raw data, everyone else sees the grouped picture.
 
 The map itself is drawn with MapLibre on top of the city's own GIS data (buildings with heights, trees, street lamps, crossings, traffic lights, benches, bus stops), with a 3D view.
 
-There's also an experimental assistant you can switch on in Settings. You ask it things like "where do people feel unsafe? Is there a street lamp nearby?" and it answers from the same public data, then highlights the places on the map. It's an LLM agent built on the Mistral API, with tool calling over the map data and retrieval (RAG) over the project texts and approved comments. It passes all 18 questions of its evaluation suite, including attempts to pull private data out of it.
+There's also an experimental assistant you can switch on in Settings. You ask it things like "where do people feel unsafe? Is there a street lamp nearby?" and it answers from the same public data, then highlights the places on the map. It's an LLM agent that runs on Groq's free tier (`openai/gpt-oss-120b`) by default, or on any OpenAI-compatible provider such as Mistral or Cerebras through environment variables, with tool calling over the map data and retrieval (RAG) over the project texts and approved comments. It passes all 18 questions of its evaluation suite, including attempts to pull private data out of it.
 
 ```
 phone ── HTTPS ──> Netlify (this app) ──> Supabase (PostgreSQL + PostGIS, anonymous sign-in)
                          │
-                         └─ chat ──> agent (Python, FastAPI) ──> Mistral API
+                         └─ chat ──> agent (Python, FastAPI) ──> LLM API (Groq)
 ```
 
-Stack: vanilla JS + Vite, MapLibre GL, Supabase (Postgres, PostGIS, row-level security), Netlify. Assistant: Python, FastAPI, Mistral API (`ministral-14b` with tool calling, `mistral-embed` for retrieval), numpy, pytest, Docker, GitHub Actions.
+Stack: vanilla JS + Vite, MapLibre GL, Supabase (Postgres, PostGIS, row-level security), Netlify. Assistant: Python, FastAPI, Groq API (`gpt-oss-120b` with tool calling, any OpenAI-compatible provider via env vars), BM25 retrieval (embeddings optional), numpy, pytest, Docker, GitHub Actions.
 
 ## How reporting works
 
@@ -28,7 +28,7 @@ This was the part we spent the most time on.
 
 - Raw reports sit in a `private` schema that the public API can't read at all.
 - The app can only write through one function, `submit_feedback()`. It checks that you're signed in (anonymously), that you accepted the current consent text, that the point is inside the study area, that the answers are valid and that a "remembered" date makes sense. It also caps you at 20 reports an hour, even if you fire requests in parallel.
-- The public map comes from `get_hotspots()`, which groups reports into a 50 m grid and drops any square with fewer than 3 different people. The threshold lives in the database, so the app can't lower it.
+- The public map comes from `get_hotspots()`, which groups reports into a 50 m grid and drops any square with fewer than `k_threshold` different people (currently 1, so a square shows from the first report). The team can switch on a daily reset by setting `map_today_only` to 1, so only reports sent today (Paris time) are included. It is off by default. Nothing is deleted; older reports stay in the private table. `get_obstacles()` follows the same switch. Both settings live in the database, so the app can't change them. Rules changed by `supabase/07_today_only_k1.sql`.
 - Free-text comments only reach the map after someone on the team approves them (`supabase/05_moderate_comments.sql`).
 - No name, email or phone number is collected. A random ID in the browser links one person's reports together so we can spot spam.
 
@@ -37,8 +37,9 @@ An easy way to check it: run `select * from private.feedback;` in the Supabase S
 Both privacy settings can be changed in SQL:
 
 ```sql
-update private.settings set value = 5   where key = 'k_threshold';  -- need 5 people per square instead of 3
+update private.settings set value = 5   where key = 'k_threshold';  -- need 5 people per square instead of 1
 update private.settings set value = 100 where key = 'grid_m';       -- 100 m squares instead of 50 m
+update private.settings set value = 1   where key = 'map_today_only'; -- daily reset: the map shows only today's reports (off by default; 0 = all days, obstacles: last 30 days)
 ```
 
 ## Running it yourself

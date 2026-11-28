@@ -1,9 +1,10 @@
 -- Vauban-CIM · DEMO: a "festival" on the Esplanade, so the AI can be asked "Where is the festival?" in the presentation.
 --
--- What it does: adds 5 crowd reports (5 different anonymous sessions, so the 3-people privacy rule is met) at the same
+-- What it does: adds 5 crowd reports (5 different anonymous sessions, each one counts as a person) at the same
 -- spot, near the bus stop ESPLANADE / MAGASIN, each with an already-approved comment that mentions the festival.
 -- All rows are flagged is_demo = true and consent_version = 'demo-festival', so they are easy to remove.
 --
+-- The public map shows only today's reports, so run it the day you present (the rows are timed minutes ago).
 -- Run it once in Supabase -> SQL Editor. Wait about a minute (the AI caches the map for 60 s), then ask:
 --   "Where is the festival?"     or     "Is there any event going on in the district?"
 --

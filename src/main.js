@@ -3,15 +3,19 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { createClient } from '@supabase/supabase-js';
 import './style.css';
 import { T, DEFAULT_LANG, CATEGORY_FALLBACK } from './i18n.js';
-import { VAUBAN_RING, BBOX, inVauban, snapInside } from './vauban.js';
+import { VAUBAN_RING, BBOX, inVauban, snapInside, onlyInVauban } from './vauban.js';
 import { addVaubanLayers, LAYER_KEYS, LAYER_DEFAULTS } from './layers.js';
 import { initChat } from './chat.js';
 import { initSearch } from './search.js';
+import { initTour } from './tour.js';
+import { cfg } from './config.js';
+import { createLocalDb } from './localdb.js';
+import { initSettings } from './settings.js';
 
 /* ---------- config ---------- */
-const URL = import.meta.env.VITE_SUPABASE_URL;
-const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
-const CONSENT_VERSION = 'v3';                     // bump when the consent / privacy text changes
+const URL = cfg.supabaseUrl;                      // built-in values from .env (config.js)
+const KEY = cfg.supabaseKey;
+const CONSENT_VERSION = 'v4';                     // bump when the consent / privacy text changes
 const CAMPUS = [3.045, 50.6335];                  // a point inside Vauban: where the map goes if you start a report while looking elsewhere
 const FAR_FROM_FIX_M = 100;                       // pin further than this from the GPS fix = "remembered" report
 const LOW_ACC_M = 100;                            // GPS fix less precise than this: ask the user to place the pin themselves
@@ -19,7 +23,7 @@ const TOD_START = { morning: 5, afternoon: 12, evening: 18, night: 22 };   // mu
 const MAX_PAST_DAYS = 365;                        // must match private.settings max_past_days
 const MAX_ZOOM = 19;                              // street level, no further (every flyTo / fitBounds stays under this)
 const MAX_BOUNDS = [[3.0, 50.585], [3.095, 50.68]];
-const OBS_ZOOM = 16;                              // obstacles appear on the map from this zoom level
+const OBS_ZOOM = 0;                               // obstacles show at every zoom level (was 16)
 const TAP_GUARD_MS = 350;                         // ignore the 2nd tap of a double-tap after a screen change
 
 const $ = (id) => document.getElementById(id);
@@ -30,6 +34,41 @@ const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } }
 };
+
+/* ---------- data source: the Supabase server, or the local database (localdb.js) ---------- */
+// No Supabase keys = the local database is used automatically. With keys, Settings has a switch (off by default).
+let authReady = null;
+const remoteDb = !supabase ? null : {
+  local: false,
+  rpc: (name, args) => supabase.rpc(name, args),
+  async categories() {
+    let { data, error } = await supabase.from('categories').select('code,label,label_fr,topic').order('sort_order');
+    if (error) ({ data, error } = await supabase.from('categories').select('code,label,label_fr').order('sort_order'));   // database without topics yet
+    return { data, error };
+  },
+  ensureSession() {
+    if (!authReady) {
+      authReady = (async () => {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) return session;
+        const { data, error } = await supabase.auth.signInAnonymously();
+        if (error) throw new Error('AUTH');
+        return data.session;
+      })().catch((e) => { authReady = null; throw e; });
+    }
+    return authReady;
+  }
+};
+let localDbInstance = null;
+const getLocalDb = () => localDbInstance || (localDbInstance = createLocalDb({ store }));
+let useLocal = !configured || store.get('source') === 'local';
+const curDb = () => (useLocal ? getLocalDb() : remoteDb);
+// "show only today's reports": one switch for whichever source is on. Off by default, remembered in this browser.
+// (it used to be a local-database only switch stored as 'local-today': its value is carried over once)
+if (store.get('today') === null && store.get('local-today') === '1') store.set('today', '1');
+let todayMem = store.get('today') === '1';       // kept in memory too, in case storage is blocked
+const todayOnly = () => todayMem;
+const setTodayOnly = (on) => { todayMem = Boolean(on); store.set('today', todayMem ? '1' : '0'); };
 let consentOk = store.get('consent') === CONSENT_VERSION;   // kept in memory too, in case storage is blocked
 
 /* ---------- language (French by default) ---------- */
@@ -61,7 +100,7 @@ function setLang(next) {
   if (!T[next] || next === lang) return;
   lang = next; store.set('lang', lang);
   applyStatic(); renderFormTopic(false); renderLegend(); renderPickHelp(); renderPosNote(); renderDetail(); renderInfoVersion(); setCtrlLabels(); setMsg(msgKey); syncDateField(); buildTimeSelects();
-  chat.render();
+  chat.render(); tour.render(); renderSource(); settings.render();
 }
 document.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => setLang(b.dataset.lang); });
 
@@ -117,9 +156,7 @@ function renderRatings() {
     `</div><div class="scale"><span>${t('rate.1')}</span><span>${t('rate.5')}</span></div></div>`).join('');
 }
 async function loadCategories() {
-  if (!supabase) return;
-  let { data, error } = await supabase.from('categories').select('code,label,label_fr,topic').order('sort_order');
-  if (error) ({ data, error } = await supabase.from('categories').select('code,label,label_fr').order('sort_order'));   // database without topics yet
+  const { data, error } = await curDb().categories();
   if (error || !data || !data.length) return;
   const byCode = new Map(cats.map((c) => [c.code, c]));                      // database texts win, built-in ones fill the gaps
   data.forEach((c) => { const old = byCode.get(c.code) || {}; byCode.set(c.code, { code: c.code, en: c.label, fr: c.label_fr || old.fr, topic: c.topic || old.topic || 'safety' }); });
@@ -164,19 +201,37 @@ function renderFormTopic(reset) {
 document.querySelectorAll('input[name="topic"]').forEach((r) => { r.addEventListener('change', () => renderFormTopic(true)); });
 
 /* ---------- map ---------- */
-const DARK = window.matchMedia('(prefers-color-scheme: dark)').matches;   // colourful map in light mode, dark map in dark mode
 const map = new maplibregl.Map({
   container: 'map',
-  style: `https://tiles.openfreemap.org/styles/${DARK ? 'dark' : 'liberty'}`,
+  style: `https://tiles.openfreemap.org/styles/liberty`,
   bounds: [[BBOX.w, BBOX.s], [BBOX.e, BBOX.n]],              // opens on the whole district
   fitBoundsOptions: { padding: { top: 130, bottom: 110, left: 14, right: 14 } },
   maxBounds: MAX_BOUNDS,              // you can look around Lille; only Vauban is active (the rest is grayed out)
   minZoom: 11, maxZoom: MAX_ZOOM,
   maxPitch: 0, pitchWithRotate: false, touchPitch: false,   // flat 2D: no tilting. Turning the map (drag with the right mouse button / Ctrl, two-finger twist, buttons) is always allowed
-  attributionControl: { compact: true }
+  attributionControl: false         // one small credits button of our own (below), instead of two
 });
 if (import.meta.env.DEV) window.__map = map;                  // handy in the browser console while developing (not in the live site)
 map.addControl(new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }), 'bottom-right');
+const PHONE = window.matchMedia('(max-width: 700px)');         // phones: no rotate buttons, the compass only shows when the map is turned or tilted
+
+// One compact credits button ("i") with all the credits in one place. OpenStreetMap / OpenFreeMap / OpenMapTiles credits are required by their licences.
+class CreditsControl {
+  onAdd() {
+    this.el = document.createElement('div'); this.el.className = 'maplibregl-ctrl credits-ctl';
+    this.btn = document.createElement('button'); this.btn.type = 'button'; this.btn.className = 'credits-btn'; this.btn.setAttribute('aria-expanded', 'false'); this.btn.textContent = 'i';
+    this.pop = document.createElement('div'); this.pop.className = 'credits-pop'; this.pop.hidden = true;
+    this.pop.innerHTML = '<span>Vauban dataset: IGN BD TOPO · MEL</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · '
+      + '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org" target="_blank" rel="noopener">© OpenMapTiles</a>';
+    this.btn.onclick = () => { this.pop.hidden = !this.pop.hidden; this.btn.setAttribute('aria-expanded', String(!this.pop.hidden)); };
+    this.close = () => { this.pop.hidden = true; this.btn.setAttribute('aria-expanded', 'false'); };
+    map.on('movestart', this.close);
+    this.el.append(this.pop, this.btn);
+    return this.el;
+  }
+  onRemove() { map.off('movestart', this.close); this.el.remove(); }
+}
+map.addControl(new CreditsControl(), 'bottom-left');
 
 // Compass with two rotate buttons. The red end of the needle always points north.
 // Tap the compass to turn the map back to north (the 3D tilt stays). The arrows turn the map by 45 degrees.
@@ -190,11 +245,11 @@ class CompassControl {
     this.left = mk('ctrl-rot ctrl-rot-left', arrow(true), () => m.easeTo({ bearing: m.getBearing() + ROT_STEP, duration: 350 }));       // map turns counter-clockwise
     this.btn = mk('ctrl-compass', '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".35"/>'
       + '<g class="needle"><path d="M20 5 L25.5 20 L14.5 20 Z" fill="#e5484d"/><path d="M20 35 L25.5 20 L14.5 20 Z" fill="currentColor" opacity=".45"/></g>'
-      + '<circle cx="20" cy="20" r="2" fill="#fff" stroke="currentColor" stroke-width="1"/></svg>', () => m.easeTo({ bearing: 0, duration: 500 }));
+      + '<circle cx="20" cy="20" r="2" fill="#fff" stroke="currentColor" stroke-width="1"/></svg>', () => m.easeTo(PHONE.matches ? { bearing: 0, pitch: 0, duration: 500 } : { bearing: 0, duration: 500 }));
     this.right = mk('ctrl-rot ctrl-rot-right', arrow(false), () => m.easeTo({ bearing: m.getBearing() - ROT_STEP, duration: 350 }));    // map turns clockwise
     this.needle = this.btn.querySelector('.needle');
-    this.sync = () => this.needle.setAttribute('transform', `rotate(${-m.getBearing()} 20 20)`);
-    m.on('rotate', this.sync); m.on('load', this.sync); this.sync();
+    this.sync = () => { this.needle.setAttribute('transform', `rotate(${-m.getBearing()} 20 20)`); this.el.classList.toggle('at-north', Math.abs(m.getBearing()) < 0.5 && m.getPitch() < 0.5); };   // CSS hides it on phones while at-north
+    m.on('rotate', this.sync); m.on('pitch', this.sync); m.on('load', this.sync); this.sync();
     return this.el;
   }
   onRemove() { this.map.off('rotate', this.sync); this.el.remove(); }
@@ -203,14 +258,13 @@ map.addControl(new CompassControl(), 'bottom-right');
 function setCtrlLabels() {
   const set = (sel, key) => { const el = document.querySelector(sel); if (el) { el.setAttribute('aria-label', t(key)); el.title = t(key); } };
   set('.maplibregl-ctrl-zoom-in', 'zoom.in'); set('.maplibregl-ctrl-zoom-out', 'zoom.out');
-  set('.ctrl-compass', 'compass'); set('.ctrl-rot-left', 'rotate.left'); set('.ctrl-rot-right', 'rotate.right'); set('.maplibregl-ctrl-attrib-button', 'attrib.toggle');
+  set('.ctrl-compass', 'compass'); set('.ctrl-rot-left', 'rotate.left'); set('.ctrl-rot-right', 'rotate.right'); set('.credits-btn', 'attrib.toggle');
   map.getCanvas().setAttribute('aria-label', t('map.label'));
 }
 
 const emptyFC = { type: 'FeatureCollection', features: [] };
 const maskColor = () => getComputedStyle(document.documentElement).getPropertyValue('--mask').trim() || '#dfe5ea';
 function refreshMask() { if (map.getLayer('outside-mask')) map.setPaintProperty('outside-mask', 'fill-color', maskColor()); }
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshMask);
 map.on('load', () => {
   if (map.getLayer('building-3d')) map.setLayoutProperty('building-3d', 'visibility', 'none');   // the base style draws buildings in relief: never (3D is only for Vauban)
   setCtrlLabels();
@@ -218,36 +272,43 @@ map.on('load', () => {
   map.addSource('area', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Polygon', coordinates: [VAUBAN_RING] } } });
   map.addSource('outside', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Polygon',
     coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], VAUBAN_RING] } } });
-  map.addLayer({ id: 'outside-mask', type: 'fill', source: 'outside', paint: { 'fill-color': maskColor(), 'fill-opacity': DARK ? 0.55 : 0.66 } });   // everything outside Vauban stays visible but grayed out
+  map.addLayer({ id: 'outside-mask', type: 'fill', source: 'outside', paint: { 'fill-color': maskColor(), 'fill-opacity': 0.66 } });   // everything outside Vauban stays visible but grayed out
   map.addLayer({ id: 'area-line', type: 'line', source: 'area',
-    paint: { 'line-color': DARK ? '#ffffff' : '#3d4a8a', 'line-width': 2, 'line-opacity': 0.55 } });
+    paint: { 'line-color': '#3d4a8a', 'line-width': 2, 'line-opacity': 0.55 } });
 
-  map.addSource('hot', { type: 'geojson', data: emptyFC });
+  map.addSource('hot', { type: 'geojson', data: emptyFC, generateId: true });
+  const ON = ['boolean', ['feature-state', 'on'], false], GROW = ['case', ON, 1.18, 1];   // hovered or selected circle: about 18% bigger
   const scoreColor = ['interpolate', ['linear'], ['get', 'avg_score'], 1, '#ff453a', 2, '#ffd60a', 3, '#30d158'];
   map.addLayer({ id: 'hot-halo', type: 'circle', source: 'hot',
-    paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'reports'], 3, 24, 15, 38, 60, 60], 'circle-color': scoreColor, 'circle-opacity': 0.22, 'circle-blur': 0.7 } });
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'reports'], 3, ['*', 24, GROW], 15, ['*', 38, GROW], 60, ['*', 60, GROW]], 'circle-radius-transition': { duration: 150 }, 'circle-color': scoreColor, 'circle-opacity': 0.22, 'circle-blur': 0.7 } });
   map.addLayer({ id: 'hot-circles', type: 'circle', source: 'hot',
     paint: {
-      'circle-radius': ['interpolate', ['linear'], ['get', 'reports'], 3, 12, 15, 20, 60, 34],
+      'circle-radius': ['interpolate', ['linear'], ['get', 'reports'], 3, ['*', 12, GROW], 15, ['*', 20, GROW], 60, ['*', 34, GROW]],
+      'circle-radius-transition': { duration: 150 },
       'circle-color': scoreColor,
       'circle-opacity': 0.95, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3
     } });
   map.addLayer({ id: 'hot-count', type: 'symbol', source: 'hot',
     layout: { 'text-field': ['to-string', ['get', 'reports']], 'text-size': 13, 'text-font': ['Noto Sans Bold'], 'text-allow-overlap': true },
-    paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(0,0,0,.45)', 'text-halo-width': 1 } });
+    paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(0,0,0,.45)', 'text-halo-width': 1, 'text-opacity': ['case', ON, 0, 1], 'text-opacity-transition': { duration: 150 } } });
+  // layout properties cannot follow feature-state, so the bigger number is a second label that fades in while the circle is on
+  map.addLayer({ id: 'hot-count-on', type: 'symbol', source: 'hot',
+    layout: { 'text-field': ['to-string', ['get', 'reports']], 'text-size': 15.5, 'text-font': ['Noto Sans Bold'], 'text-allow-overlap': true },
+    paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(0,0,0,.45)', 'text-halo-width': 1, 'text-opacity': ['case', ON, 1, 0], 'text-opacity-transition': { duration: 150 } } });
 
   // forgiving tap target around each circle
   map.on('click', (e) => {
     if (phase !== 'idle') return;
     const r = 14, box = [[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]];
     const hit = map.queryRenderedFeatures(box, { layers: ['hot-circles'] });
-    if (hit.length) showDetail(hit[0].properties); else hideDetail();
+    if (hit.length) { showDetail(hit[0].properties); markHot('sel', hit[0].id); } else hideDetail();
   });
   map.on('mouseenter', 'hot-circles', () => { map.getCanvas().style.cursor = 'pointer'; });
-  map.on('mouseleave', 'hot-circles', () => { map.getCanvas().style.cursor = ''; });
+  map.on('mousemove', 'hot-circles', (e) => { if (e.features && e.features.length) markHot('hov', e.features[0].id); });
+  map.on('mouseleave', 'hot-circles', () => { map.getCanvas().style.cursor = ''; markHot('hov', null); });
   loadHotspots();
   // the team's QGIS data: flat in 2D, 3D with the design rules when the experimental view is on
-  addVaubanLayers(map, DARK).then((ctl) => { layerCtl = ctl; applyLayers(); }).catch((e) => console.warn('Vauban layers', e));
+  addVaubanLayers(map).then((ctl) => { layerCtl = ctl; applyLayers(); }).catch((e) => console.warn('Vauban layers', e));
 });
 
 let areaCount = null;
@@ -283,27 +344,47 @@ function drawObstacles(fc) {
     const label = obstacleLabel(f.properties.emoji); el.setAttribute('aria-label', label); el.title = label;
     el.textContent = f.properties.emoji;
     if (f.properties.reports > 1) { const n = document.createElement('span'); n.className = 'n'; n.textContent = f.properties.reports; el.appendChild(n); }
-    el.onclick = (e) => { e.stopPropagation(); showDetail(f.properties); };
-    obsMarkers.push(new maplibregl.Marker({ element: el, offset: [k * 40, 0] }).setLngLat([lng, lat]).addTo(map));
+    el.onclick = (e) => { e.stopPropagation(); showDetail(f.properties); obsMarkers.forEach((m) => m.getElement().firstChild.classList.remove('sel')); el.classList.add('sel'); };
+    // MapLibre places the marker with a CSS transform on its element: the hover/selected `scale` goes on the inner button,
+    // else it would also scale that translate and push the emoji away from its spot
+    const pin = document.createElement('div'); pin.className = 'obs-pin'; pin.appendChild(el);
+    obsMarkers.push(new maplibregl.Marker({ element: pin, offset: [k * 40, 0] }).setLngLat([lng, lat]).addTo(map));
   });
   updateObsZoom();
 }
+let srcSeq = 0;                                     // changes with the data source: late answers from the old one are dropped
+// get_hotspots / get_obstacles with the today switch (p_today). A database that has not run supabase/09_today_param.sql
+// does not know that parameter: ask again the old way, show everything, and say so once in the console.
+let noTodayParam = false;
+const missingFn = (e) => e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || ''));
+async function rpcMap(name, args = {}) {
+  if (useLocal) return curDb().rpc(name, { ...args, p_today: todayOnly() });
+  if (noTodayParam) return curDb().rpc(name, args);
+  const r = await curDb().rpc(name, { ...args, p_today: todayOnly() });
+  if (!missingFn(r.error)) return r;
+  if (!noTodayParam) { noTodayParam = true; console.warn('The database has no p_today parameter yet (run supabase/09_today_param.sql). "Today only" is ignored.'); }   // two loads can fail together: warn once
+  return curDb().rpc(name, args);
+}
 async function loadObstacles() {
-  const { data, error } = await supabase.rpc('get_obstacles');
-  if (topic !== 'obstacle') return;
+  const seq = srcSeq;
+  const { data, error } = await rpcMap('get_obstacles');
+  if (topic !== 'obstacle' || seq !== srcSeq) return;
   if (error) { console.warn('obstacles', error.message); areaCount = null; renderCount(); return; }
-  drawObstacles(data); areaCount = data.features.length; renderCount();
+  const fc = onlyInVauban(data);                    // never show anything outside Vauban, whatever the source returns
+  drawObstacles(fc); areaCount = fc.features.length; renderCount();
 }
 async function loadHotspots() {
-  if (!supabase || !map.getSource('hot')) return;
+  if (!map.getSource('hot')) return;
   if (topic === 'obstacle') return loadObstacles();
-  const asked = topic;
-  let { data, error } = await supabase.rpc('get_hotspots', { p_topic: asked });
-  if (error && asked === 'safety') ({ data, error } = await supabase.rpc('get_hotspots'));   // database without topics yet
-  if (asked !== topic) return;                                                               // the person switched topic meanwhile
+  const asked = topic, seq = srcSeq;
+  let { data, error } = await rpcMap('get_hotspots', { p_topic: asked });
+  if (error && asked === 'safety') ({ data, error } = await rpcMap('get_hotspots'));   // database without topics yet
+  if (asked !== topic || seq !== srcSeq) return;                                                               // the person switched topic meanwhile
   if (error) { console.warn('hotspots', error.message); areaCount = null; renderCount(); return; }
-  map.getSource('hot').setData(data);
-  areaCount = data.features.length; renderCount();
+  const fc = onlyInVauban(data);
+  hotMark.hov = hotMark.sel = null; markHot.prev = [];      // new data = new ids
+  map.getSource('hot').setData(fc);
+  areaCount = fc.features.length; renderCount();
 }
 function setTopic(next) {
   if (next === topic) return;
@@ -323,11 +404,10 @@ function renderDetail() {
   if (!detailProps) { d.hidden = true; return; }
   const p = detailProps, avg = Number(p.avg_score), n = Number(p.reports);
   if (p.emoji) {                                                            // an obstacle
-    const when = p.last_at ? new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(new Date(p.last_at)) : '';
     d.setAttribute('aria-label', t('detail.label'));
-    d.innerHTML = `<div><b><span class="big" aria-hidden="true">${esc(p.emoji)}</span>${esc(obstacleLabel(p.emoji))}</b>` +
-      `<span>${t(n === 1 ? 'detail.reports.one' : 'detail.reports.many', { n })}</span>${when ? `<span>${t('detail.obs.last', { d: esc(when) })}</span>` : ''}` +
-      `<button class="link" type="button" id="det-close">${t('detail.close')}</button></div>`;
+    d.innerHTML = `<div><button class="det-x" type="button" id="det-close" aria-label="${t('detail.close')}"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><b><span class="big" aria-hidden="true">${esc(p.emoji)}</span>${esc(obstacleLabel(p.emoji))}</b>` +
+      `<span>${t(n === 1 ? 'detail.reports.one' : 'detail.reports.many', { n })}</span>` +
+      `</div>`;
     d.hidden = false; $('det-close').onclick = hideDetail; return;
   }
   const f = (avg < 1.67 ? 0 : avg < 2.34 ? 1 : 2), word = FEEL[topic][f];
@@ -341,8 +421,8 @@ function renderDetail() {
     lines = `<span>${topicLine}</span><span>${t('detail.feel', { f: t('detail.feel.' + word) })}</span>`;
   }
   d.setAttribute('aria-label', t('detail.label'));
-  d.innerHTML = `<div><b>${t(n === 1 ? 'detail.reports.one' : 'detail.reports.many', { n })}</b>${lines}` +
-    `${commentsHtml(p)}<button class="link" type="button" id="det-close">${t('detail.close')}</button></div>`;
+  d.innerHTML = `<div><button class="det-x" type="button" id="det-close" aria-label="${t('detail.close')}"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><b>${t(n === 1 ? 'detail.reports.one' : 'detail.reports.many', { n })}</b>${lines}` +
+    `${commentsHtml(p)}</div>`;
   d.hidden = false;
   $('det-close').onclick = hideDetail;
 }
@@ -354,8 +434,19 @@ function commentsHtml(p) {
   if (!list.length) return '';
   return `<div class="cms"><span class="cms-h">${t('detail.comments')}</span>${list.map((c) => `<q>${esc(c)}</q>`).join('')}</div>`;
 }
+// big circle = hovered (desktop) or selected (its detail card is open): one feature-state change each, no source reload
+const hotMark = { hov: null, sel: null };
+function markHot(kind, id) {
+  if (hotMark[kind] === id) return;
+  hotMark[kind] = id;
+  if (!map.getSource('hot')) return;
+  const on = new Set([hotMark.hov, hotMark.sel]);
+  (markHot.prev || []).forEach((i) => { if (i != null && !on.has(i)) map.setFeatureState({ source: 'hot', id: i }, { on: false }); });
+  on.forEach((i) => { if (i != null) map.setFeatureState({ source: 'hot', id: i }, { on: true }); });
+  markHot.prev = [...on];
+}
 function showDetail(p) { detailProps = p; renderDetail(); }
-function hideDetail() { detailProps = null; $('detail').hidden = true; }
+function hideDetail() { markHot('sel', null); obsMarkers.forEach((m) => m.getElement().firstChild.classList.remove('sel')); detailProps = null; $('detail').hidden = true; }
 
 /* 3D view: the cube button next to the topics. Off on every visit; the map opens flat. */
 let view3d = false;
@@ -367,7 +458,7 @@ function set3d(on) {
   map.easeTo({ pitch: on ? 60 : 0, bearing: on ? -20 : 0, zoom: on ? Math.max(map.getZoom(), 17) : map.getZoom(), duration: 700 });
 }
 
-/* which data layers are shown (Settings), remembered on this phone */
+/* which data layers are shown (Layers button), remembered on this phone. All on by default. */
 let layerCtl = null;
 let layerOn = { ...LAYER_DEFAULTS };
 try { Object.assign(layerOn, JSON.parse(store.get('layers') || '{}')); } catch { /* keep defaults */ }
@@ -376,9 +467,26 @@ document.querySelectorAll('input[data-layer]').forEach((el) => {
   el.checked = layerOn[el.dataset.layer] !== false;
   el.addEventListener('change', () => { layerOn[el.dataset.layer] = el.checked; store.set('layers', JSON.stringify(layerOn)); applyLayers(); });
 });
-$('btn-settings').onclick = () => openDialog($('settings'));
+const layersPop = $('layers-pop'), layersBtn = $('btn-layers');
+function placeLayers() {
+  const r = layersBtn.getBoundingClientRect(), w = Math.min(320, window.innerWidth - 24);
+  layersPop.style.width = w + 'px';
+  layersPop.style.left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12)) + 'px';
+  layersPop.style.top = (r.bottom + 8) + 'px';
+  layersPop.style.maxHeight = Math.max(200, window.innerHeight - r.bottom - 20) + 'px';
+}
+function openLayers() { hideDetail(); layersPop.hidden = false; layersBtn.setAttribute('aria-expanded', 'true'); placeLayers(); $('layers-close').focus({ preventScroll: true }); }
+function closeLayers(refocus) { if (layersPop.hidden) return; layersPop.hidden = true; layersBtn.setAttribute('aria-expanded', 'false'); if (refocus) layersBtn.focus({ preventScroll: true }); }
+layersBtn.onclick = () => (layersPop.hidden ? openLayers() : closeLayers(true));
+$('layers-close').onclick = () => closeLayers(true);
+document.addEventListener('pointerdown', (e) => { if (!layersPop.hidden && !layersPop.contains(e.target) && !layersBtn.contains(e.target)) closeLayers(false); }, true);
+window.addEventListener('resize', () => { if (!layersPop.hidden) placeLayers(); });
+$('btn-settings').onclick = () => { closeLayers(false); settings.render(); openDialog($('settings')); };
 $('s-close').onclick = () => closeDialog($('settings'), $('btn-settings'));
 $('btn-3d').onclick = () => set3d(!view3d);
+// phones: language, "About" and the tour live in Settings (the top bar only keeps the logo, search, assistant and settings)
+$('set-info').onclick = () => { closeDialog($('settings'), $('btn-settings')); openDialog($('info')); };
+$('set-tour').onclick = () => { closeDialog($('settings'), $('btn-settings')); tour.start(); };
 
 /* ---------- toast ---------- */
 let toastTimer;
@@ -391,33 +499,22 @@ function toast(msg) {
 function renderInfoVersion() { $('info-version').textContent = t('info.version', { v: CONSENT_VERSION }); }
 function syncConsent() { $('c-go').disabled = !($('c-age').checked && $('c-ok').checked); }
 $('c-age').onchange = syncConsent; $('c-ok').onchange = syncConsent;
-$('c-go').onclick = () => { consentOk = true; store.set('consent', CONSENT_VERSION); closeDialog($('consent'), $('btn-report')); };
+$('c-go').onclick = () => { consentOk = true; store.set('consent', CONSENT_VERSION); closeDialog($('consent'), $('btn-report')); tour.offer(); };
 $('c-more').onclick = () => openDialog($('info'));
 $('btn-info').onclick = () => openDialog($('info'));
 $('i-close').onclick = () => closeDialog($('info'), $('btn-info'));
+$('i-tour').onclick = () => { closeDialog($('info'), $('btn-info')); tour.start(); };
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!$('info').hidden) closeDialog($('info'), $('btn-info'));
+  if (!layersPop.hidden) closeLayers(true);
+  else if (!$('info').hidden) closeDialog($('info'), $('btn-info'));
   else if (!$('settings').hidden) closeDialog($('settings'), $('btn-settings'));
   else if (phase === 'form') { if (!sending) closeForm(true); }
   else if (phase !== 'idle') setPhase('idle');
 });
 
-/* ---------- anonymous sign-in (only when a report is sent, never just for opening the app) ---------- */
-let authReady = null;
-function ensureSession() {
-  if (!supabase) return Promise.reject(new Error('NOBACKEND'));
-  if (!authReady) {
-    authReady = (async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) return session;
-      const { data, error } = await supabase.auth.signInAnonymously();
-      if (error) throw new Error('AUTH');
-      return data.session;
-    })().catch((e) => { authReady = null; throw e; });
-  }
-  return authReady;
-}
+/* ---------- anonymous sign-in: only when a report is sent, never just for opening the app (see remoteDb.ensureSession) ---------- */
+const ensureSession = () => curDb().ensureSession();
 
 /* ---------- report flow:  idle → mode → pick → form → idle ---------- */
 let phase = 'idle';          // 'idle' | 'mode' | 'pick' | 'form'
@@ -451,7 +548,7 @@ function setPhase(p) {
   $('sheet').hidden = p !== 'form';
   $('btn-settings').disabled = p !== 'idle';
   $('btn-chat').disabled = p !== 'idle';
-  if (p !== 'idle') { hideDetail(); $('toast').hidden = true; chat.close(); }
+  if (p !== 'idle') { hideDetail(); $('toast').hidden = true; chat.close(); closeLayers(false); }
   if (p === 'idle') {
     reportMode = null; fix = null; fixState = null; locating = false; locateSeq++; chosen = null;
     $('form').reset(); $('more').open = false; setMsg(null); renderRatings();
@@ -475,8 +572,13 @@ function checkPin() {
 }
 map.on('move', checkPin);
 
+// glow while a finger or pen holds the button (style.css: #btn-report.held); a short tap still goes through to onclick
+{
+  const b = $('btn-report'), hold = (on) => b.classList.toggle('held', on);
+  b.addEventListener('pointerdown', () => hold(true));
+  ['pointerup', 'pointercancel', 'pointerleave', 'blur'].forEach((ev) => b.addEventListener(ev, () => hold(false)));
+}
 $('btn-report').onclick = () => {
-  if (!configured) return;
   if (!consentOk) { openDialog($('consent')); return; }
   setPhase('mode');
 };
@@ -725,15 +827,15 @@ $('form').addEventListener('submit', async (e) => {
       ...(later && w.time ? { p_occurred_time: w.time } : {})   // only sent when an exact time is used
     };
     const { error } = ft === 'obstacle'
-      ? await supabase.rpc('submit_obstacle', { p_lat: chosen.lat, p_lon: chosen.lng, p_age_group: age, p_emoji: emoji, ...when })
-      : await supabase.rpc('submit_feedback', { p_lat: chosen.lat, p_lon: chosen.lng, p_age_group: age, p_topic: ft, p_answers: answers, p_improvement: $('improve').value || null, ...when });
+      ? await curDb().rpc('submit_obstacle', { p_lat: chosen.lat, p_lon: chosen.lng, p_age_group: age, p_emoji: emoji, ...when })
+      : await curDb().rpc('submit_feedback', { p_lat: chosen.lat, p_lon: chosen.lng, p_age_group: age, p_topic: ft, p_answers: answers, p_improvement: $('improve').value || null, ...when });
     if (error) throw new Error((error.code ? error.code + ' ' : '') + error.message);
     sending = false; setPhase('idle'); toast(t('toast.thanks'));
     if (ft !== topic) setTopic(ft); else loadHotspots();      // show the map of the topic that was just reported
   } catch (err) {
     console.warn('submit_feedback failed:', err.message);
     const key = errorKey(err.message);
-    if (key === 'err.session') { authReady = null; supabase && supabase.auth.signOut({ scope: 'local' }).catch(() => {}); }
+    if (key === 'err.session') { authReady = null; supabase && !useLocal && supabase.auth.signOut({ scope: 'local' }).catch(() => {}); }
     setMsg(key);
   } finally {
     sending = false; btn.disabled = false; $('btn-form-back').disabled = false; btn.textContent = t('form.send');
@@ -741,18 +843,40 @@ $('form').addEventListener('submit', async (e) => {
 });
 
 /* ---------- boot ---------- */
-const chat = initChat({ map, t, getLang: () => lang, $, dark: DARK });
-const search = initSearch({ map, t, getLang: () => lang, bounds: MAX_BOUNDS, maxZoom: MAX_ZOOM });
-/* the assistant is experimental: off until switched on in Settings, remembered on this phone */
-$('set-chat').checked = store.get('chat') === '1';
-chat.setEnabled($('set-chat').checked);
-$('set-chat').onchange = () => { store.set('chat', $('set-chat').checked ? '1' : '0'); chat.setEnabled($('set-chat').checked); };
+const chat = initChat({ map, t, getLang: () => lang, $ });
+function renderSource() {
+  $('local-badge').hidden = !useLocal;
+  $('local-badge').title = t('local.badge.title');
+}
+function refreshData() {
+  srcSeq++; hideDetail();
+  if (map.getSource('hot')) map.getSource('hot').setData(emptyFC);
+  clearObstacles(); areaCount = null; renderCount(); loadHotspots();
+}
+const settings = initSettings({ $, t, store, getLang: () => lang, getTodayOnly: todayOnly, setTodayOnly, isLocked: () => !configured, getUseLocal: () => useLocal, getLocalDb,
+  setUseLocal: (on) => { useLocal = on || !configured; store.set('source', useLocal ? 'local' : 'remote'); authReady = null; renderSource(); loadCategories(); refreshData(); },
+  onDataChanged: refreshData });
+const search = initSearch({ map, t, getLang: () => lang, bounds: [[BBOX.w, BBOX.s], [BBOX.e, BBOX.n]], inArea: inVauban, maxZoom: MAX_ZOOM,   // search only inside Vauban
+  canReport: (lng, lat) => inVauban(lng, lat),
+  // "Report here" on a search result: centre the map on it and open the "I remember a place" pin, already on the spot
+  onReport: (lng, lat) => {
+    if (phase !== 'idle') return;
+    map.jumpTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 17) });
+    search.reset();
+    if (!consentOk) { openDialog($('consent')); return; }
+    startPick('later');
+  } });
+// guided tour: offered once after the consent, and replayable from the "?" button and the info dialog
+const tour = initTour({ $, t, store, openDialog, closeDialog, prepare: () => {
+  if (phase === 'form' || sending) return false;            // a report is being written: leave it alone
+  if (phase !== 'idle') setPhase('idle');
+  chat.close(); hideDetail(); closeLayers(false);
+  return true;
+} });
+chat.setEnabled(true);                            // the assistant is always on (chat.js shows an offline message when VITE_AGENT_URL is missing)
 document.body.dataset.topic = topic;
-applyStatic(); renderFormTopic(false); renderLegend(); renderPickHelp(); renderInfoVersion(); setCtrlLabels(); buildTimeSelects();
+applyStatic(); renderSource(); renderFormTopic(false); renderLegend(); renderPickHelp(); renderInfoVersion(); setCtrlLabels(); buildTimeSelects();
 setPhase('idle');
 loadCategories();
-if (!consentOk) { $('consent').hidden = false; }
-if (!configured) {
-  console.warn('Supabase keys missing: set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then rebuild/redeploy.');
-  $('btn-report').disabled = true; $('banner').hidden = false;
-}
+if (!consentOk) { $('consent').hidden = false; } else tour.offer();
+if (!configured) console.info('No Supabase keys: the app uses the local database.');

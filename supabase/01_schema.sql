@@ -1,4 +1,4 @@
--- Vauban-CIM · Secure spatial backend · schema (v6: Safety + Crowd questionnaires + emoji Obstacles, "here now" vs "remembered" reports, FR/EN, reviewed comments)
+-- Vauban-CIM · Secure spatial backend · schema (v7: Safety + Crowd questionnaires + emoji Obstacles, "here now" vs "remembered" reports, FR/EN, reviewed comments; a square shows from the first report; the public map shows only today's reports)
 -- Run this whole file in Supabase → SQL Editor → New query → Run.
 -- It is safe to run again. If you already ran v1, running this file UPGRADES it and keeps your data.
 
@@ -11,7 +11,8 @@ create table if not exists private.settings (
   value int  not null
 );
 insert into private.settings (key, value) values
-  ('k_threshold', 3),          -- a public map cell needs at least this many reports
+  ('k_threshold', 1),          -- a public map cell needs reports from at least this many different people (1 = from the first report)
+  ('map_today_only', 0),       -- daily reset switch, off for now. 1 =the public map shows only reports sent today (Europe/Paris day); 0 = all reports (obstacles: last obstacle_days days). Nothing is ever deleted.
   ('grid_m', 50),              -- public cell size in metres
   ('max_per_hour', 20),        -- max reports per anonymous user per hour
   ('max_past_days', 365),      -- how far back a "remembered" report may be dated
@@ -321,16 +322,20 @@ begin
 end $$;
 
 -- ---------------------------------------------------- public, privacy-safe map
--- Snaps reports to a grid (default 50 m) and only returns cells with >= k reports.
+-- Snaps reports to a grid (default 50 m) and only returns cells with >= k different people (default k = 1).
+-- With p_today = true (the app's switch) or map_today_only = 1 only reports SENT today (created_at, Paris calendar day) count; older ones stay stored for the researchers.
 drop function if exists public.get_hotspots();
-create or replace function public.get_hotspots(p_topic text default 'safety')
+drop function if exists public.get_hotspots(text);
+create or replace function public.get_hotspots(p_topic text default 'safety', p_today boolean default false)
 returns json
 language sql stable security definer
 set search_path = public, private, extensions
 as $$
   with s as (
     select (select value from private.settings where key = 'k_threshold') as k,
-           (select value from private.settings where key = 'grid_m')      as g
+           (select value from private.settings where key = 'grid_m')      as g,
+           (coalesce(p_today, false) or coalesce((select value from private.settings where key = 'map_today_only'), 0) = 1) as today_only,
+           (date_trunc('day', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris') as day_start
   ),
   cells as (
     select st_snaptogrid(st_transform(f.geom, 2154), s.g) as cell,
@@ -344,6 +349,8 @@ as $$
                              filter (where f.comment_status = 'approved' and f.improvement is not null))[1:3]), '[]'::json) as comments
     from private.feedback f, s
     where f.status = 'approved' and f.topic = coalesce(p_topic, 'safety')
+      and (not s.today_only or f.created_at >= s.day_start)
+      and exists (select 1 from private.study_area z where st_contains(z.geom, f.geom))   -- only reports inside the current Vauban boundary
     group by 1, s.k
     having count(distinct f.session_id) >= s.k      -- k distinct people, not k reports
   )
@@ -357,6 +364,10 @@ as $$
     )), '[]'::json))
   from cells;
 $$;
+
+drop function if exists public.get_obstacles();
+-- the public map of obstacles: same emoji in the same ~10 m square are merged.
+-- map_today_only = 1: only obstacles sent today (Paris day). Otherwise only those of the last obstacle_days days.
 
 -- ------------------------------------------------------------- obstacles (emoji on the map)
 create table if not exists private.obstacles (
@@ -460,21 +471,27 @@ begin
   return new_id;
 end $$;
 
--- the public map of obstacles: same emoji in the same ~10 m square are merged, recent ones only
-create or replace function public.get_obstacles()
+-- the public map of obstacles: same emoji in the same ~10 m square are merged.
+-- map_today_only = 1: only obstacles sent today (Paris day). Otherwise only those of the last obstacle_days days.
+create or replace function public.get_obstacles(p_today boolean default false)
 returns json
 language sql stable security definer
 set search_path = public, private, extensions
 as $$
   with s as (
     select (select value from private.settings where key = 'obstacle_grid_m') as g,
-           (select value from private.settings where key = 'obstacle_days')    as d
+           (select value from private.settings where key = 'obstacle_days')    as d,
+           (coalesce(p_today, false) or coalesce((select value from private.settings where key = 'map_today_only'), 0) = 1) as today_only,
+           (date_trunc('day', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris') as day_start
   ),
   cells as (
     select st_snaptogrid(st_transform(o.geom, 2154), s.g) as cell, o.emoji,
            count(*) as reports, max(o.occurred_at) as last_at
     from private.obstacles o, s
-    where o.status = 'approved' and o.occurred_at > now() - make_interval(days => s.d)
+    where o.status = 'approved'
+      and exists (select 1 from private.study_area z where st_contains(z.geom, o.geom))   -- only inside the current Vauban boundary
+      and case when s.today_only then o.created_at >= s.day_start
+               else o.occurred_at > now() - make_interval(days => s.d) end
     group by 1, 2
     order by max(o.occurred_at) desc
     limit 500
@@ -492,14 +509,14 @@ revoke all on all tables in schema private from public, anon, authenticated;
 
 revoke execute on function public.submit_feedback(double precision, double precision, text, text, text, text, date, text, text, boolean, text, real, text, time, text, jsonb) from public;
 revoke execute on function public.submit_feedback(double precision, double precision, text, text, text, text, date, text, text, boolean, text, real, text, time, text, jsonb) from anon;
-revoke execute on function public.get_hotspots(text) from public;
+revoke execute on function public.get_hotspots(text, boolean) from public;
 grant  execute on function public.submit_feedback(double precision, double precision, text, text, text, text, date, text, text, boolean, text, real, text, time, text, jsonb) to authenticated;  -- anonymous users use the "authenticated" role
-grant  execute on function public.get_hotspots(text) to anon, authenticated;
+grant  execute on function public.get_hotspots(text, boolean) to anon, authenticated;
 revoke all   on public.categories from anon, authenticated;
 grant  select on public.categories to anon, authenticated;
 
 revoke execute on function public.submit_obstacle(double precision, double precision, text, text, text, date, text, time, real, text) from public;
 revoke execute on function public.submit_obstacle(double precision, double precision, text, text, text, date, text, time, real, text) from anon;
-revoke execute on function public.get_obstacles() from public;
+revoke execute on function public.get_obstacles(boolean) from public;
 grant  execute on function public.submit_obstacle(double precision, double precision, text, text, text, date, text, time, real, text) to authenticated;
-grant  execute on function public.get_obstacles() to anon, authenticated;
+grant  execute on function public.get_obstacles(boolean) to anon, authenticated;

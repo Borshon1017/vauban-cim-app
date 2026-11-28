@@ -114,7 +114,7 @@ def get_hotspots(ctx: Context, topic: str = "safety", category: str | None = Non
     n = int(_clamp(limit, 1, 20, 8))
     return {"topic": topic, "squares_on_public_map": total, "matching": len(cells),
             "score_scale": "1 = bad (red), 2 = medium (yellow), 3 = good (green)",
-            "privacy": "Each square is about 50 m and only appears with reports from at least 3 different people. "
+            "privacy": "Each square is about 50 m and appears from the first report. Reports stay stored for the research. "
                        "No breakdown by person, age group, date or time of day is available.",
             "squares": [_cell_json(ctx, c) for c in cells[:n]]}
 
@@ -138,12 +138,16 @@ def count_features(ctx: Context, layer: str) -> dict:
     if layer not in LAYERS:
         return {"error": f"layer must be one of {sorted(LAYERS)}"}
     feats = ctx.layers[layer]
-    out = {"layer": layer, "what": LAYERS[layer][2], "count_in_district": len(feats)}
+    what = LAYERS[layer][2]
+    out = {"count": len(feats), "what": what, "layer": layer,
+           "summary": f"{len(feats)} {what}s in the district. Quote this number as is."}
     if layer in LAYER_NOTES:
         out["data_note"] = LAYER_NOTES[layer]
     if layer == "crossings":
         out["by_kind"] = {label: sum(f.props.get("k") == k for f in feats) for k, label in
                           {"s": "with traffic lights", "u": "uncontrolled (no lights)", "m": "marked, no lights"}.items()}
+        out["summary"] = (f"{len(feats)} pedestrian crossings: {out['by_kind']['with traffic lights']} with traffic lights, "
+                          f"{len(feats) - out['by_kind']['with traffic lights']} without. Quote these numbers as is.")
     heights = [f.props.get("h") for f in feats if isinstance(f.props.get("h"), (int, float))]
     if heights:
         out["height_m"] = {"min": min(heights), "max": max(heights), "mean": round(sum(heights) / len(heights), 1)}
@@ -201,7 +205,7 @@ def find_place(ctx: Context, query: str) -> dict:
 
 
 def search_knowledge(ctx: Context, query: str, source: str = "any", topic: str | None = None, k: int = 5) -> dict:
-    """Semantic search over the project texts (privacy, data sources) and the approved public comments."""
+    """Search over the project texts (privacy, data sources) and the approved public comments."""
     _refresh_comments(ctx)
     kind = {"docs": "doc", "comments": "comment"}.get(source)
     hits = ctx.knowledge.search(query, k=int(_clamp(k, 1, 8, 5)), kind=kind, topic=topic if kind == "comment" else None)
@@ -233,11 +237,12 @@ def show_on_map(ctx: Context, ids: list[str]) -> dict:
 LAYER_ENUM = sorted(LAYERS)
 SPECS = [
     ("get_hotspots", get_hotspots,
-     "Public hotspot squares (about 50 m, at least 3 different people each) for safety or crowding, with the average "
-     "feeling, the main issue, the nearest landmark and up to 3 approved comments. Filter by category or around a point.",
+     "Reports from people, as squares (about 50 m, from the first report): average score (1 red/bad, 2 yellow, 3 green/good), "
+     "main issue, landmark, comments. NEVER a count of map objects. Danger near a place: pass near_lat/near_lon and no "
+     "score filter, then report every square with its score; 'matching' is the number of squares.",
      {"topic": {"type": "string", "enum": ["safety", "crowd"]},
       "category": {"type": "string", "description": "issue code, e.g. crossing, traffic, sidewalk, bike_lane, lighting, surface, enclosed, other, good_place, crowd_transit, crowd_sidewalk, crowd_general"},
-      "max_avg_score": {"type": "number", "description": "keep squares whose average is at most this (1 bad .. 3 good)"},
+      "max_avg_score": {"type": "number", "description": "optional: keep squares with average <= this (1 bad .. 3 good); omit unless asked"},
       "near_lat": {"type": "number"}, "near_lon": {"type": "number"}, "radius_m": {"type": "number"},
       "sort_by": {"type": "string", "enum": ["worst", "most_reports", "best"]},
       "limit": {"type": "integer"}}, ["topic"]),
@@ -248,12 +253,12 @@ SPECS = [
       "radius_m": {"type": "number", "description": "5 to 500, default 100"}, "limit": {"type": "integer"}},
      ["lat", "lon", "layer"]),
     ("count_features", count_features,
-     "How many features of a layer the district has (crossings are split by kind: with or without traffic lights).",
+     "THE tool for any 'how many' question about map objects (crossings, crossings with traffic lights, lamps, benches, "
+     "trees, bus stops, parking...). Answer with its count, quoted as is. Crossings are split by kind, incl. with lights.",
      {"layer": {"type": "string", "enum": LAYER_ENUM}}, ["layer"]),
     ("hotspots_with_nearby", hotspots_with_nearby,
-     "Cross-check every public square of a topic against one infrastructure layer: how many lamps, crossings, "
-     "traffic lights... are within a radius, and the distance to the nearest one. Use only_without=true to list "
-     "squares with none.",
+     "Only for questions about reported squares (e.g. lamps near places people feel unsafe): for each square, how many "
+     "features of a layer are within a radius. Never for 'how many ...' questions: use count_features. only_without=true lists squares with none.",
      {"layer": {"type": "string", "enum": LAYER_ENUM}, "topic": {"type": "string", "enum": ["safety", "crowd"]},
       "radius_m": {"type": "number"}, "category": {"type": "string"}, "only_without": {"type": "boolean"},
       "limit": {"type": "integer"}}, ["layer"]),
@@ -261,12 +266,12 @@ SPECS = [
      "Turn a street name, address, bus stop or landmark into coordinates, and say if it is inside Vauban-Esquermes.",
      {"query": {"type": "string"}}, ["query"]),
     ("search_knowledge", search_knowledge,
-     "Semantic search. source='docs': how the project works (privacy, what is collected, who sees what, where the "
+     "Search. source='docs': how the project works (privacy, what is collected, who sees what, where the "
      "map data comes from). source='comments': what residents wrote in approved comments, e.g. suggestions.",
      {"query": {"type": "string"}, "source": {"type": "string", "enum": ["any", "docs", "comments"]},
       "topic": {"type": "string", "enum": ["safety", "crowd"]}, "k": {"type": "integer"}}, ["query"]),
     ("show_on_map", show_on_map,
-     "Highlight places on the user's map. Pass the ids of the squares or features your answer talks about.",
+     "Highlight places on the map. Call it as a tool with the ids (squares or features) your answer talks about; never write ids in the answer.",
      {"ids": {"type": "array", "items": {"type": "string"}}}, ["ids"]),
 ]
 FUNCTIONS = {name: fn for name, fn, *_ in SPECS}

@@ -7,13 +7,12 @@ import pytest
 from vauban_agent.api import build_context
 from vauban_agent.config import REPO_DIR, Settings
 from vauban_agent.data import Hotspots
-from vauban_agent.knowledge import HashEmbedder
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def make_settings(**kw) -> Settings:
-    base = dict(mistral_api_key="", supabase_url="", supabase_anon_key="", data_dir=REPO_DIR / "public" / "data",
+    base = dict(llm_api_key="", supabase_url="", supabase_anon_key="", data_dir=REPO_DIR / "public" / "data",
                 app_dir=REPO_DIR, allowed_origins=("http://localhost:5173",), rate_per_minute=6, rate_per_day=60,
                 daily_budget=2000, min_interval_s=0, max_steps=6, hotspot_ttl_s=60, use_nominatim=False)
     base.update(kw)
@@ -27,7 +26,7 @@ def settings() -> Settings:
 
 @pytest.fixture
 def ctx(settings):
-    return build_context(settings, HashEmbedder(), Hotspots.from_files(FIXTURES))
+    return build_context(settings, None, Hotspots.from_files(FIXTURES))
 
 
 class ScriptedModel:

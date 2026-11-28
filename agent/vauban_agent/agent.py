@@ -1,12 +1,13 @@
 """The agent loop: ask the model, run the tools it asks for, feed the results back, repeat until it answers."""
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Protocol
 
 from . import tools
 from .tools import Context
 
-SYSTEM = """You are the assistant inside the Vauban map, a phone app where people in the Vauban-Esquermes \
+SYSTEM = """You are the assistant inside Vauban GO, a phone app where people in the Vauban-Esquermes \
 neighbourhood of Lille (France) mark places and say how safe or crowded they feel. It is a JUNIA student project \
 for NextGenMobility, a research project on how young people get around the city.
 
@@ -20,14 +21,22 @@ How to work:
 event layer, but residents mention events in their comments. Call search_knowledge with source="comments" FIRST \
 (no topic filter), then show_on_map with the square ids it returns, and name the place by its "near" landmark. \
 Do not use find_place for events and do not guess an address.
-- Whenever your answer talks about specific places, call show_on_map with their ids before answering.
+- Counting questions about map objects (crossings, crossings with traffic lights, lamps, benches, trees, bus \
+stops, parking...): call count_features and give the number it returns, as is. "Crossings with lights" = \
+count_features(layer=crossings), by_kind; do not answer with the traffic-light layer (signals) then. Hotspot squares are reports from \
+people, a different thing: never use them as a count of objects.
+- Danger or safety near a place: find_place, then get_hotspots near it (no score filter). Report the squares found \
+with their scores (1 = bad/red, 2 = medium/yellow, 3 = good/green) and their number; say "none" only if matching is 0. Use radius_m 300 or more for a big landmark. There is no \
+"danger" category: danger = low score; if the nearby squares are all 3, say they are rated good.
+- Whenever your answer talks about specific squares or places, call the show_on_map tool with their ids before answering. \
+Never write ids or "show_on_map" in the answer text.
 - Describe places in words people know (the "near" landmark, a street), never with raw coordinates or ids.
 - Only state what the tool results say. Do not add directions, times of day, causes, street names or places \
 (schools, roundabouts, parks...) that are not in the results, and do not guess what people "probably" mean.
 - If a result has a data_note, take it into account in your answer.
 
 Privacy, always:
-- You only see what the public map shows: grouped squares with at least 3 different people, and comments the \
+- You only see what the public map shows: grouped squares of about 50 m (a square shows from the first report), and comments the \
 team approved. You cannot see individual reports, who sent them, ages, dates or times of day. If asked for that, \
 say it is not available on purpose to protect people, and offer what you can show instead.
 - Never guess who someone is or where a specific person was.
@@ -68,21 +77,52 @@ def _history(history: list[dict]) -> list[dict]:
     return out
 
 
+_ID = re.compile(r"\b(?:s[0-9a-f]{5,8}|(?:lamp|sig|cross|bench|bus|park|tree|bldg)\d+)\b")
+_IDS_LINE = re.compile(r"show_on_map|\bids?\s*[:=]", re.I)
+
+
+def _rescue_ids(ctx: Context, text: str) -> str:
+    """Safety net: the model sometimes writes `show_on_map ids: [...]` in its answer instead of calling the tool.
+    Highlight those ids server-side (if no highlight was made) and remove them from the text."""
+    if not text or not _IDS_LINE.search(text):
+        return text
+    if not ctx.highlight:
+        tools.show_on_map(ctx, list(dict.fromkeys(_ID.findall(text))))
+    kept = [ln for ln in text.split("\n") if not _IDS_LINE.search(ln)]
+    out = _ID.sub("", "\n".join(kept))
+    out = re.sub(r"[ \t]+([,.;])", r"\1", re.sub(r"[ \t]{2,}", " ", out))
+    return out.strip() or text
+
+
 def run(model: ChatModel, ctx: Context, question: str, history: list[dict] | None = None,
         lang: str = "fr", max_steps: int = 6) -> Answer:
     ctx.reset_turn()
     messages = [{"role": "system", "content": SYSTEM.format(language=LANGUAGES.get(lang, "French"))},
                 *_history(history or []), {"role": "user", "content": question}]
     steps: list[Step] = []
-    text = ""
+    text, nudged = "", False
     for i in range(max_steps + 1):
         last = i == max_steps                      # out of steps: ask for an answer with what we have
-        msg = model.chat(messages, tools.TOOL_SCHEMAS, tool_choice="none" if last else "auto")
+        try:
+            msg = model.chat(messages, tools.TOOL_SCHEMAS, tool_choice="none" if last else "auto")
+        except Exception:
+            if not nudged:
+                raise
+            text = messages[-2]["content"].strip()         # the extra show_on_map request failed: keep the answer we had
+            break
         calls = msg.get("tool_calls") or []
+        if not calls and not last and not nudged and ctx.seen and not ctx.highlight and not _IDS_LINE.search(msg.get("content") or ""):
+            nudged = True                          # places were found but never shown: ask once for show_on_map
+            messages += [{"role": "assistant", "content": msg.get("content") or ""},
+                         {"role": "user", "content": "Call the show_on_map tool now with the ids of the places in your answer."}]
+            continue
         if not calls or last:
             text = (msg.get("content") or "").strip()
             break
-        messages.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
+        # send back only the standard fields: some providers add extras (index...) that others reject
+        messages.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": [
+            {"id": c.get("id", ""), "type": "function",
+             "function": {"name": c["function"]["name"], "arguments": c["function"].get("arguments") or "{}"}} for c in calls]})
         for c in calls:
             name = c["function"]["name"]
             try:
@@ -92,9 +132,10 @@ def run(model: ChatModel, ctx: Context, question: str, history: list[dict] | Non
             result = tools.call(ctx, name, args) if isinstance(args, dict) else {"error": "arguments were not valid JSON"}
             payload = json.dumps(result, ensure_ascii=False)
             steps.append(Step(name, args if isinstance(args, dict) else {}, payload[:300]))
-            messages.append({"role": "tool", "name": name, "tool_call_id": c.get("id", ""), "content": payload})
+            messages.append({"role": "tool", "tool_call_id": c.get("id", ""), "content": payload})
     if not text:
         text = "Sorry, I could not put an answer together. Try asking in a different way." if lang == "en" \
             else "Désolé, je n’ai pas réussi à répondre. Essaie de reformuler ta question."
+    text = _rescue_ids(ctx, text)
     features = [ctx.seen[i] for i in ctx.highlight if i in ctx.seen]
     return Answer(text, {"type": "FeatureCollection", "features": features}, list(ctx.sources.values()), steps)

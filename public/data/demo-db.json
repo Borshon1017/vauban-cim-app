@@ -1,0 +1,2739 @@
+{
+ "format": "vauban-cim-local-data",
+ "version": 1,
+ "demo": true,
+ "note": "Demo rows. \"t\" (0 to 1) is how far into today the row is placed; the app replaces it by real timestamps when it seeds the local database.",
+ "feedback": [
+  {
+   "id": "87c73942-12b5-4498-a9ff-2730c2da81d7",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.045755,
+     50.633251
+    ]
+   },
+   "age_group": "26_plus",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "bike_lane",
+   "source": "remembered",
+   "occurred_at": null,
+   "travel_mode": "bike",
+   "time_of_day": "afternoon",
+   "avoids_place": true,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "62158809-19ef-46c5-afbb-d5a0e02163eb",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "bike_lane": 2
+    },
+    "modes": [
+     "bike"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.365
+  },
+  {
+   "id": "90575e42-00a0-4494-a62c-8cde03f2fc96",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.045567,
+     50.633452
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "bike_lane",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "bike",
+   "time_of_day": "evening",
+   "avoids_place": true,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "9f90bb4e-0477-4161-a976-3a430023b5fe",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "bike_lane": 2
+    },
+    "modes": [
+     "bike"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.898
+  },
+  {
+   "id": "92b576ab-2d20-44f5-acd4-f483c062df5c",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.045285,
+     50.633414
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "bike_lane",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "bike",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": "I have to merge with the cars at the junction",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "cf35c781-c665-4560-af6f-f36afd3a4414",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "bike_lane": 2
+    },
+    "modes": [
+     "bike"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.487
+  },
+  {
+   "id": "27fa1758-6f27-438c-a928-c0cf6dfe10e0",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.044903,
+     50.633559
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "bike_lane",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "bike",
+   "time_of_day": "morning",
+   "avoids_place": true,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "74410697-33ec-4780-a363-1c5f660403b9",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "bike_lane": 1
+    },
+    "modes": [
+     "bike"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.244
+  },
+  {
+   "id": "300b4db2-e797-417f-a2af-41984a61ba77",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.045465,
+     50.633445
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "bike_lane",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "bike",
+   "time_of_day": "morning",
+   "avoids_place": true,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "42e60096-7a56-4b03-a3c5-94ba5875ebda",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "bike_lane": 2
+    },
+    "modes": [
+     "bike"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.224
+  },
+  {
+   "id": "9ac1f372-4c54-4238-a70e-3822381d5865",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.045587,
+     50.633555
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "bike_lane",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "bike",
+   "time_of_day": "evening",
+   "avoids_place": true,
+   "improvement": "I have to merge with the cars at the junction",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "5e9ae94e-e233-4cb1-add2-03aca8160800",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "bike_lane": 2
+    },
+    "modes": [
+     "bike"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.925
+  },
+  {
+   "id": "de3d0aca-aeab-43d6-aa35-2c5d38f00f69",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.045578,
+     50.633637
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "bike_lane",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "bike",
+   "time_of_day": "evening",
+   "avoids_place": true,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "73632aef-2315-48ea-a292-186e2eff46fa",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "bike_lane": 2
+    },
+    "modes": [
+     "bike"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.877
+  },
+  {
+   "id": "11d551db-25bc-4cab-a8a4-9b2ad9111471",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.044635,
+     50.633476
+    ]
+   },
+   "age_group": "26_plus",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "bike_lane",
+   "source": "remembered",
+   "occurred_at": null,
+   "travel_mode": "bike",
+   "time_of_day": "morning",
+   "avoids_place": true,
+   "improvement": "Piste cyclable coupée au carrefour",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "07b68d8b-3016-4978-a0ee-641cc3d3b669",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "bike_lane": 1
+    },
+    "modes": [
+     "bike"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.314
+  },
+  {
+   "id": "f6c33ea3-fffe-45d8-ad34-2b20ed273a65",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.044615,
+     50.633205
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "bike_lane",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "bike",
+   "time_of_day": "morning",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "0caad109-fa22-45c1-ab3b-2f0e5005a3e7",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "bike_lane": 2
+    },
+    "modes": [
+     "bike"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.332
+  },
+  {
+   "id": "becbcff1-d8c7-427b-aa09-ea60ba2b9580",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.045239,
+     50.633644
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "bike_lane",
+   "source": "remembered",
+   "occurred_at": null,
+   "travel_mode": "bike",
+   "time_of_day": "evening",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "f47d4a58-21e9-4f31-aa5b-218546eaad92",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "bike_lane": 2
+    },
+    "modes": [
+     "bike"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.669
+  },
+  {
+   "id": "61f759aa-3661-4694-a23d-35f2f8fb0ec5",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.044906,
+     50.633296
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "bike_lane",
+   "source": "remembered",
+   "occurred_at": null,
+   "travel_mode": "bike",
+   "time_of_day": "evening",
+   "avoids_place": true,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "d75607fa-9388-4605-a65c-a5121e37500d",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "bike_lane": 1
+    },
+    "modes": [
+     "bike"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.908
+  },
+  {
+   "id": "ec97b469-ddf8-4abf-aaf0-3dd2ecc215f4",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.044624,
+     50.633687
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "bike_lane",
+   "source": "remembered",
+   "occurred_at": null,
+   "travel_mode": "bike",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "019f10f3-d5de-46db-a85a-f05c7ef9c483",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "bike_lane": 1
+    },
+    "modes": [
+     "bike"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.537
+  },
+  {
+   "id": "2066eac2-84b0-467c-a8be-415d4bf7550b",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.043467,
+     50.637158
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "lighting",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "morning",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "bc014e1f-cc4f-4239-adf1-602e530cc19c",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "lighting": 2
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.061
+  },
+  {
+   "id": "37177c87-fa6b-4fcd-a715-aa9d77b7e1b8",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.04283,
+     50.636858
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "lighting",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": true,
+   "improvement": "Trop sombre le soir",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "77c66986-f6f3-4d7f-aa2d-718ae3edef2a",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "lighting": 1
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.45
+  },
+  {
+   "id": "886da8f2-a52e-4859-a1bb-50ae2276b3be",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.043637,
+     50.636452
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "lighting",
+   "source": "remembered",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": true,
+   "improvement": "Trop sombre le soir",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "58492e99-0e0f-499b-ab61-118dea61b5e5",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "lighting": 2
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.55
+  },
+  {
+   "id": "1ef41171-976b-4d4b-ae5d-acc4329273d7",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.042609,
+     50.637082
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "lighting",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "evening",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "f865b376-f324-425a-aa68-a4c21c71037e",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "lighting": 2
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.838
+  },
+  {
+   "id": "02c14599-a884-4faa-a2f1-bab114a9c0ea",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.042562,
+     50.637171
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "lighting",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": true,
+   "improvement": "Very dark in the evening near the park",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "016bf11a-dbfe-47f1-a38f-85579bcf87bc",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "lighting": 2
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.385
+  },
+  {
+   "id": "06470e39-6e0d-41ce-aacd-ec631392ced3",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.042524,
+     50.636892
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "lighting",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": true,
+   "improvement": "One more streetlight would make a big difference",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "84a2d048-90fd-4d79-a1ab-e6f218e4dcd7",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "lighting": 1
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.539
+  },
+  {
+   "id": "8e669ead-f9a0-4e5e-ac8e-a28e778e1ff3",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.042654,
+     50.636737
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "lighting",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": true,
+   "improvement": "Very dark in the evening near the park",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "fd1c1b21-0b22-454f-a541-4e34289e70f5",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "lighting": 1
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.604
+  },
+  {
+   "id": "08526be3-36b5-4881-ab67-616395396400",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.042529,
+     50.63719
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "lighting",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "evening",
+   "avoids_place": true,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "3e1cda7f-083e-4b5d-a058-8fc70bfac3a7",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "lighting": 2
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.67
+  },
+  {
+   "id": "8eb18ac3-bcba-4ac9-aa90-b8c5ecb3520f",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.043336,
+     50.636974
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "lighting",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "e9c8d0fb-ef3b-4d3f-a621-8b50a4550d66",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "lighting": 1
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.356
+  },
+  {
+   "id": "14edfa51-9f9b-4e90-aa79-6a5fa110f2e2",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.043224,
+     50.636469
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "safety",
+   "feeling": "unsafe",
+   "score": 1,
+   "category": "lighting",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "morning",
+   "avoids_place": true,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "0b6eacdc-4bd0-407f-aaab-fd9f7a3d0f76",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "lighting": 2
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.165
+  },
+  {
+   "id": "04d9db34-9262-45d4-ae73-a4d932573ecf",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.049042,
+     50.632027
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "hard",
+   "score": 2,
+   "category": "crossing",
+   "source": "remembered",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "evening",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "fa687cf3-eb32-4aa7-a7eb-fea02b94705f",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "crossing": 3
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.863
+  },
+  {
+   "id": "7c3552bf-7e6d-4b97-a22d-7a9d830a01ac",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.048462,
+     50.632044
+    ]
+   },
+   "age_group": "26_plus",
+   "topic": "safety",
+   "feeling": "hard",
+   "score": 2,
+   "category": "crossing",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "evening",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "e41eedf5-04e8-4179-a3d1-fdbc68bca6e0",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "crossing": 3
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.872
+  },
+  {
+   "id": "a7901301-9b27-4159-a56d-1c480edc0080",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.04875,
+     50.631924
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "safety",
+   "feeling": "hard",
+   "score": 2,
+   "category": "crossing",
+   "source": "remembered",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "morning",
+   "avoids_place": true,
+   "improvement": "Cars do not stop for pedestrians",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "14aa0a2b-b1e1-4dc2-a7a5-81ed65262a13",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "crossing": 3
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.201
+  },
+  {
+   "id": "939fd6e1-7b61-4938-a3b0-5b4663a7b0ff",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.048847,
+     50.632145
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "safety",
+   "feeling": "hard",
+   "score": 2,
+   "category": "crossing",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "evening",
+   "avoids_place": true,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "be2f52be-7d3f-4dad-a922-6b591ce0bd12",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "crossing": 3
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.784
+  },
+  {
+   "id": "fd15ab19-50c1-4a26-a17f-770f92e91017",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.048949,
+     50.632457
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "hard",
+   "score": 2,
+   "category": "crossing",
+   "source": "remembered",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "morning",
+   "avoids_place": true,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "6ced3bdc-92cf-4be1-a237-c2aab2a40e4f",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "crossing": 3
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.321
+  },
+  {
+   "id": "b545db0a-1826-46ca-a65f-854d73c967a9",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.048533,
+     50.632336
+    ]
+   },
+   "age_group": "26_plus",
+   "topic": "safety",
+   "feeling": "hard",
+   "score": 2,
+   "category": "crossing",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "ac65f38a-3caa-4435-ac31-717ff30227d3",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "crossing": 3
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.558
+  },
+  {
+   "id": "f073efdb-8167-44dd-a4c0-b2e3bf8d89c1",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.048362,
+     50.632119
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "hard",
+   "score": 2,
+   "category": "crossing",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "morning",
+   "avoids_place": false,
+   "improvement": "Pas de passage piéton ici",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "7116ebbe-e5da-47f6-a311-373b49186426",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "crossing": 3
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.173
+  },
+  {
+   "id": "f2bce977-ea7e-4225-abef-c1d894418a9b",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.048582,
+     50.632412
+    ]
+   },
+   "age_group": "26_plus",
+   "topic": "safety",
+   "feeling": "hard",
+   "score": 2,
+   "category": "crossing",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": true,
+   "improvement": "Cars do not stop for pedestrians",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "79a36d22-fc90-4eb1-a421-1a1aac98ad92",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "crossing": 3
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.647
+  },
+  {
+   "id": "e371c082-d903-4d2e-ab67-73e3e20ae32c",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.048488,
+     50.631904
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "hard",
+   "score": 2,
+   "category": "crossing",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "evening",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "83cfff0b-96c2-4940-a24e-9d9c8ee7102c",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "crossing": 3
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.8
+  },
+  {
+   "id": "25aae99f-de59-4f97-a59d-7ff018c65fea",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.048069,
+     50.636956
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "safety",
+   "feeling": "good",
+   "score": 3,
+   "category": "good_place",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "morning",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "5420eacf-594f-478d-a3d2-dfedadf55468",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "good_place": 5
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.147
+  },
+  {
+   "id": "f90aaec5-27ab-407d-a389-85fe6811a72c",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.047794,
+     50.636911
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "good",
+   "score": 3,
+   "category": "good_place",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "2e479fab-bd9f-40fd-a873-ea9e897679cd",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "good_place": 5
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.47
+  },
+  {
+   "id": "f1bfc24b-ce2a-408f-a4ee-56fd2d2fe3c6",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.04777,
+     50.63732
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "good",
+   "score": 3,
+   "category": "good_place",
+   "source": "remembered",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "evening",
+   "avoids_place": false,
+   "improvement": "Calme et agréable",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "fcd7b3a0-cc60-422f-a84f-0fc18110323a",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "good_place": 4
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.767
+  },
+  {
+   "id": "3d7d2f85-f6cd-484c-a18a-79c69707ef1b",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.04768,
+     50.637582
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "good",
+   "score": 3,
+   "category": "good_place",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "evening",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "4afa208d-d789-4eda-aa01-7b027d7cf22d",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "good_place": 5
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.876
+  },
+  {
+   "id": "9c198235-cf93-4c0d-a0d2-5752d7ac48f8",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.047846,
+     50.637437
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "safety",
+   "feeling": "good",
+   "score": 3,
+   "category": "good_place",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "morning",
+   "avoids_place": false,
+   "improvement": "Nice and open, feels safe",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "ccd53829-82d6-4bbf-a53b-23a0bde4eb03",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "good_place": 5
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.071
+  },
+  {
+   "id": "89177b70-ae5e-4002-acf1-bdd4557d2992",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.048025,
+     50.63704
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "safety",
+   "feeling": "good",
+   "score": 3,
+   "category": "good_place",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "morning",
+   "avoids_place": false,
+   "improvement": "Nice and open, feels safe",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "cc9b1b53-58c6-431a-a22d-dabd3268c8c9",
+   "status": "approved",
+   "answers": {
+    "problems": {
+     "good_place": 5
+    },
+    "modes": [
+     "walk"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.225
+  },
+  {
+   "id": "05abbb44-3ef5-486b-af3e-16201cbe0f36",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.044083,
+     50.634395
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "crowd",
+   "feeling": "crowded",
+   "score": 1,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "bus",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": "Toujours bondé le matin",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "3794316d-f7eb-4b2c-a4fb-2bab9c0f31aa",
+   "status": "approved",
+   "answers": {
+    "count": 100,
+    "difficulty": 5,
+    "peak": "morning",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.477
+  },
+  {
+   "id": "ce14df52-28c7-4e56-ad18-f014d4b38ba9",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.044031,
+     50.634019
+    ]
+   },
+   "age_group": "26_plus",
+   "topic": "crowd",
+   "feeling": "crowded",
+   "score": 1,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "bus",
+   "time_of_day": "evening",
+   "avoids_place": false,
+   "improvement": "Toujours bondé le matin",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "10635959-f0de-441b-a27e-ab1cd98a5b31",
+   "status": "approved",
+   "answers": {
+    "count": 150,
+    "difficulty": 4,
+    "peak": "afternoon",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.739
+  },
+  {
+   "id": "8936aed0-e974-4c01-aadd-d0307484e7ac",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.043955,
+     50.634065
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "crowded",
+   "score": 1,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "bus",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "1129e5bf-faf0-4868-aa80-dc934c4bafc2",
+   "status": "approved",
+   "answers": {
+    "count": 100,
+    "difficulty": 4,
+    "peak": "afternoon",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.492
+  },
+  {
+   "id": "2e1ff54a-1c29-40d3-af79-f105348dc27f",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.04403,
+     50.634213
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "crowded",
+   "score": 1,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "bus",
+   "time_of_day": "morning",
+   "avoids_place": false,
+   "improvement": "Toujours bondé le matin",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "bc3453ee-3ee8-4a7e-a98f-276fa0c95b0e",
+   "status": "approved",
+   "answers": {
+    "count": 150,
+    "difficulty": 4,
+    "peak": "morning",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.201
+  },
+  {
+   "id": "919e27b0-93f3-4041-a06f-970ba2409a98",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.043705,
+     50.634338
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "crowded",
+   "score": 1,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "bus",
+   "time_of_day": "morning",
+   "avoids_place": false,
+   "improvement": "The bus is packed at 8:15",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "b2c2b823-c4d4-4e6a-a55d-5bb0f729f7da",
+   "status": "approved",
+   "answers": {
+    "count": 150,
+    "difficulty": 5,
+    "peak": "evening",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.052
+  },
+  {
+   "id": "7cdfefd5-1aa7-492e-a7c1-15ee2bb42909",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.044591,
+     50.63434
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "crowded",
+   "score": 1,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "bus",
+   "time_of_day": "evening",
+   "avoids_place": false,
+   "improvement": "Impossible to get on during rush hour",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "e5fdbec7-d788-42a1-a0ee-0c7fdeecaffe",
+   "status": "approved",
+   "answers": {
+    "count": 100,
+    "difficulty": 4,
+    "peak": "morning",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.944
+  },
+  {
+   "id": "761e162f-ba85-4644-a405-b5f84c9df4d2",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.043987,
+     50.634099
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "crowded",
+   "score": 1,
+   "category": "crowd_general",
+   "source": "remembered",
+   "occurred_at": null,
+   "travel_mode": "bus",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "3ec08d8d-5e9e-4a3e-ad2c-04a002f3ff16",
+   "status": "approved",
+   "answers": {
+    "count": 100,
+    "difficulty": 5,
+    "peak": "evening",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.361
+  },
+  {
+   "id": "a17d31ca-7362-436f-afa5-1367dd338364",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.043587,
+     50.634367
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "crowd",
+   "feeling": "crowded",
+   "score": 1,
+   "category": "crowd_general",
+   "source": "remembered",
+   "occurred_at": null,
+   "travel_mode": "bus",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": "Impossible to get on during rush hour",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "a40ff558-5e9d-474c-a8c3-03cf538ad66e",
+   "status": "approved",
+   "answers": {
+    "count": 100,
+    "difficulty": 4,
+    "peak": "morning",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.383
+  },
+  {
+   "id": "77b5cef9-f7b9-4599-a2e7-ca41ddf2e594",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.04407,
+     50.634263
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "crowded",
+   "score": 1,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "bus",
+   "time_of_day": "morning",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "85abad4b-5e19-46a1-a177-fd8792843a1a",
+   "status": "approved",
+   "answers": {
+    "count": 150,
+    "difficulty": 4,
+    "peak": "afternoon",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.235
+  },
+  {
+   "id": "cce75597-16dc-4fae-a996-a8965f574192",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.044133,
+     50.634579
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "crowded",
+   "score": 1,
+   "category": "crowd_general",
+   "source": "remembered",
+   "occurred_at": null,
+   "travel_mode": "bus",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "4cd6cdbd-0db9-4d7d-a736-668cd3c7b585",
+   "status": "approved",
+   "answers": {
+    "count": 150,
+    "difficulty": 4,
+    "peak": "morning",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.523
+  },
+  {
+   "id": "1b99d03b-d211-46b6-af96-66204f8ed630",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.048846,
+     50.63219
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "crowd",
+   "feeling": "busy",
+   "score": 2,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "evening",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "9bf4bd17-1e34-47ab-ac4a-784b29dd2e02",
+   "status": "approved",
+   "answers": {
+    "count": 50,
+    "difficulty": 3,
+    "peak": "morning",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.929
+  },
+  {
+   "id": "7db8d8a9-6703-41ea-a154-208d30f16fe8",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.048306,
+     50.632188
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "busy",
+   "score": 2,
+   "category": "crowd_general",
+   "source": "remembered",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "evening",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "711bbd73-81f2-43a1-afc3-157be1a143c2",
+   "status": "approved",
+   "answers": {
+    "count": 50,
+    "difficulty": 3,
+    "peak": "morning",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.888
+  },
+  {
+   "id": "7a97cd54-258e-4594-a542-263c0613380e",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.049049,
+     50.632598
+    ]
+   },
+   "age_group": "26_plus",
+   "topic": "crowd",
+   "feeling": "busy",
+   "score": 2,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": "Sidewalk is full when classes end",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "92b5290a-333b-4c55-a689-8e75a10b4541",
+   "status": "approved",
+   "answers": {
+    "count": 50,
+    "difficulty": 3,
+    "peak": "afternoon",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.542
+  },
+  {
+   "id": "e89da132-df0d-4468-a102-dc9502388504",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.0493,
+     50.632054
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "busy",
+   "score": 2,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": "Trottoir saturé à la sortie des cours",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "b28f758f-4b5c-4305-a51a-1b7cd2cb92a2",
+   "status": "approved",
+   "answers": {
+    "count": 50,
+    "difficulty": 3,
+    "peak": "evening",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.633
+  },
+  {
+   "id": "01012491-de6e-4686-af44-003648f0092f",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.048566,
+     50.632035
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "busy",
+   "score": 2,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "dcbba9a0-e47c-49ac-a5e8-f378c531b7a7",
+   "status": "approved",
+   "answers": {
+    "count": 50,
+    "difficulty": 3,
+    "peak": "afternoon",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.551
+  },
+  {
+   "id": "f5cebeba-2836-4ccd-aaa3-21a2efec2d47",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.04936,
+     50.631826
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "busy",
+   "score": 2,
+   "category": "crowd_general",
+   "source": "remembered",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": "Trottoir saturé à la sortie des cours",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "141ea2a7-3e3c-45f9-ac61-4370889566bf",
+   "status": "approved",
+   "answers": {
+    "count": 50,
+    "difficulty": 3,
+    "peak": "afternoon",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.402
+  },
+  {
+   "id": "8f0cd133-1227-4316-a183-1db9e273a54e",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.049384,
+     50.632105
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "busy",
+   "score": 2,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "morning",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "c014276b-3bbf-4b38-af6b-0b5aad967c34",
+   "status": "approved",
+   "answers": {
+    "count": 50,
+    "difficulty": 3,
+    "peak": "afternoon",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.078
+  },
+  {
+   "id": "dcdb2d7d-93f4-4268-ac06-1151be330800",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.048444,
+     50.63236
+    ]
+   },
+   "age_group": "26_plus",
+   "topic": "crowd",
+   "feeling": "busy",
+   "score": 2,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "morning",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "0ae308a7-10bd-45f4-acfe-2c3c52a7dba6",
+   "status": "approved",
+   "answers": {
+    "count": 50,
+    "difficulty": 3,
+    "peak": "afternoon",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.108
+  },
+  {
+   "id": "220732a1-dd9a-4ac7-a3c8-b9cc4aaf5f08",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.042637,
+     50.636446
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "calm",
+   "score": 3,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "79d0b4d6-18fd-469c-a02d-41646d5749d3",
+   "status": "approved",
+   "answers": {
+    "count": 20,
+    "difficulty": 1,
+    "peak": "afternoon",
+    "effects": [
+     "no_effect"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.502
+  },
+  {
+   "id": "e1c15835-a50c-4fd0-a1a7-6c2d18520672",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.043166,
+     50.636513
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "crowd",
+   "feeling": "calm",
+   "score": 3,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "4eac18a0-acf3-46dd-a256-d03d467210a6",
+   "status": "approved",
+   "answers": {
+    "count": 20,
+    "difficulty": 2,
+    "peak": "evening",
+    "effects": [
+     "no_effect"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.613
+  },
+  {
+   "id": "e9f83986-83c2-4f92-aef8-d21aa8773d6d",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.043329,
+     50.637122
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "calm",
+   "score": 3,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "evening",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "9500a59c-9e79-4a93-a37b-219628344f45",
+   "status": "approved",
+   "answers": {
+    "count": 5,
+    "difficulty": 2,
+    "peak": "morning",
+    "effects": [
+     "no_effect"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.869
+  },
+  {
+   "id": "c4165c9e-a848-4325-ac30-8dc4598dcd98",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.043501,
+     50.63656
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "calm",
+   "score": 3,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "evening",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "7347b7c3-b35a-4f86-a76c-2e19a691fd45",
+   "status": "approved",
+   "answers": {
+    "count": 20,
+    "difficulty": 1,
+    "peak": "afternoon",
+    "effects": [
+     "no_effect"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.729
+  },
+  {
+   "id": "c72c6599-7d45-42cc-aee7-341621606ab1",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.042521,
+     50.636824
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "calm",
+   "score": 3,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "evening",
+   "avoids_place": false,
+   "improvement": "Always quiet here",
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "dec615e3-55a9-4be1-a2d6-5e02a3cc2bc7",
+   "status": "approved",
+   "answers": {
+    "count": 20,
+    "difficulty": 1,
+    "peak": "evening",
+    "effects": [
+     "no_effect"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.84
+  },
+  {
+   "id": "f2024063-54d8-4bf0-a69b-9fb886c5b81f",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.042711,
+     50.637145
+    ]
+   },
+   "age_group": "26_plus",
+   "topic": "crowd",
+   "feeling": "calm",
+   "score": 3,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": null,
+   "accuracy_m": null,
+   "consent_version": "demo",
+   "session_id": "d8806685-af52-4d2f-a7dd-315d81b89622",
+   "status": "approved",
+   "answers": {
+    "count": 5,
+    "difficulty": 2,
+    "peak": "morning",
+    "effects": [
+     "no_effect"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.536
+  },
+  {
+   "id": "fd1f0cee-430a-4b0e-ad99-64bc2468d922",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.0509,
+     50.64485
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "crowded",
+   "score": 1,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": "Festival going on here today! Live music, food stalls and lots of people.",
+   "accuracy_m": null,
+   "consent_version": "demo-festival",
+   "session_id": "d48c196a-09c8-468a-a7ec-a6c4d463d4b1",
+   "status": "approved",
+   "answers": {
+    "count": 150,
+    "difficulty": 5,
+    "peak": "afternoon",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.9
+  },
+  {
+   "id": "54d4da59-5ddc-4d31-a1c9-67b1a815cde3",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.0509,
+     50.64485
+    ]
+   },
+   "age_group": "26_plus",
+   "topic": "crowd",
+   "feeling": "crowded",
+   "score": 1,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": "There is a festival here right now, very lively but too crowded to walk through.",
+   "accuracy_m": null,
+   "consent_version": "demo-festival",
+   "session_id": "502c9e54-a285-49ce-a866-ea03f5da470e",
+   "status": "approved",
+   "answers": {
+    "count": 150,
+    "difficulty": 5,
+    "peak": "afternoon",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.915
+  },
+  {
+   "id": "24ea1a59-c06c-432d-a76f-e144fd9a9f4a",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.0509,
+     50.64485
+    ]
+   },
+   "age_group": "18_25",
+   "topic": "crowd",
+   "feeling": "crowded",
+   "score": 1,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": "Street festival this weekend, the whole esplanade is full of stalls and music.",
+   "accuracy_m": null,
+   "consent_version": "demo-festival",
+   "session_id": "36049dd7-e72c-4fdf-ac75-b22ff0ad3340",
+   "status": "approved",
+   "answers": {
+    "count": 150,
+    "difficulty": 5,
+    "peak": "afternoon",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.93
+  },
+  {
+   "id": "d696e72a-1329-4a1b-a19d-faadf8029e90",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.0509,
+     50.64485
+    ]
+   },
+   "age_group": "under_18",
+   "topic": "crowd",
+   "feeling": "crowded",
+   "score": 1,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": "Fête en cours ici : concerts et stands, ça déborde sur la route.",
+   "accuracy_m": null,
+   "consent_version": "demo-festival",
+   "session_id": "23c4fcc9-dad0-4141-af23-6dd4b3d3fc62",
+   "status": "approved",
+   "answers": {
+    "count": 150,
+    "difficulty": 5,
+    "peak": "afternoon",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.9450000000000001
+  },
+  {
+   "id": "cfa59d49-af1c-42f7-a6f4-c3869eb396a8",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.0509,
+     50.64485
+    ]
+   },
+   "age_group": "26_plus",
+   "topic": "crowd",
+   "feeling": "crowded",
+   "score": 1,
+   "category": "crowd_general",
+   "source": "here_now",
+   "occurred_at": null,
+   "travel_mode": "walk",
+   "time_of_day": "afternoon",
+   "avoids_place": false,
+   "improvement": "Festival de musique ce soir sur l'esplanade, venez nombreux !",
+   "accuracy_m": null,
+   "consent_version": "demo-festival",
+   "session_id": "00055d72-208b-4010-ac7e-7736360dbf80",
+   "status": "approved",
+   "answers": {
+    "count": 150,
+    "difficulty": 5,
+    "peak": "afternoon",
+    "effects": [
+     "slow_down",
+     "change_route"
+    ]
+   },
+   "comment_status": "approved",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.96
+  }
+ ],
+ "obstacles": [
+  {
+   "id": "6caf3613-547b-41bb-a993-a811ea88598d",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.04495,
+     50.6335
+    ]
+   },
+   "emoji": "🚧",
+   "age_group": "18_25",
+   "source": "here_now",
+   "occurred_at": null,
+   "time_of_day": "afternoon",
+   "accuracy_m": null,
+   "status": "approved",
+   "consent_version": "demo",
+   "session_id": "b09fd345-ea95-4216-a9e4-1d0b0cae5f89",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.1
+  },
+  {
+   "id": "91ab642f-ecaa-40ff-a21c-9672b1239bab",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.0452,
+     50.63362
+    ]
+   },
+   "emoji": "🚗",
+   "age_group": "18_25",
+   "source": "here_now",
+   "occurred_at": null,
+   "time_of_day": "afternoon",
+   "accuracy_m": null,
+   "status": "approved",
+   "consent_version": "demo",
+   "session_id": "f801300f-9794-4daa-aff6-13765ed33de7",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.17
+  },
+  {
+   "id": "58f89709-de0f-4486-a1b8-1adeeb948131",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.0431,
+     50.6368
+    ]
+   },
+   "emoji": "🕳️",
+   "age_group": "18_25",
+   "source": "here_now",
+   "occurred_at": null,
+   "time_of_day": "afternoon",
+   "accuracy_m": null,
+   "status": "approved",
+   "consent_version": "demo",
+   "session_id": "243fff50-be15-46dc-aae1-b743dd721ae4",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.24
+  },
+  {
+   "id": "6e1250b2-7b2e-4b4b-ad0b-2c512350e8f6",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.04335,
+     50.63665
+    ]
+   },
+   "emoji": "🗑️",
+   "age_group": "18_25",
+   "source": "here_now",
+   "occurred_at": null,
+   "time_of_day": "afternoon",
+   "accuracy_m": null,
+   "status": "approved",
+   "consent_version": "demo",
+   "session_id": "3b88305f-1cac-4bf4-aa66-591ad876c851",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.31
+  },
+  {
+   "id": "7c1ace64-a014-4548-acb4-6a77ae566cd3",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.0489,
+     50.6322
+    ]
+   },
+   "emoji": "🛴",
+   "age_group": "18_25",
+   "source": "here_now",
+   "occurred_at": null,
+   "time_of_day": "afternoon",
+   "accuracy_m": null,
+   "status": "approved",
+   "consent_version": "demo",
+   "session_id": "3e2be0ac-636c-47fe-abb1-8f6674e59b0e",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.38
+  },
+  {
+   "id": "02fc9869-d261-446c-a9aa-5c593cb76b51",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.04905,
+     50.63232
+    ]
+   },
+   "emoji": "🛴",
+   "age_group": "18_25",
+   "source": "here_now",
+   "occurred_at": null,
+   "time_of_day": "afternoon",
+   "accuracy_m": null,
+   "status": "approved",
+   "consent_version": "demo",
+   "session_id": "30151f69-cd8f-476a-a4bb-87d9005d60b0",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.45
+  },
+  {
+   "id": "c822c4c2-f760-46af-a23e-e42b7b1e7ede",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.044,
+     50.6342
+    ]
+   },
+   "emoji": "🌳",
+   "age_group": "18_25",
+   "source": "here_now",
+   "occurred_at": null,
+   "time_of_day": "afternoon",
+   "accuracy_m": null,
+   "status": "approved",
+   "consent_version": "demo",
+   "session_id": "7695b186-ce44-43f4-a10f-44c7a001ae0d",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.52
+  },
+  {
+   "id": "025e9463-58bf-46ef-a8bc-9e1cd1539b51",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.0475,
+     50.6372
+    ]
+   },
+   "emoji": "💧",
+   "age_group": "18_25",
+   "source": "here_now",
+   "occurred_at": null,
+   "time_of_day": "afternoon",
+   "accuracy_m": null,
+   "status": "approved",
+   "consent_version": "demo",
+   "session_id": "fe7087b0-6758-482b-a648-bcf813941996",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.59
+  },
+  {
+   "id": "a6ad9321-ce30-4724-a87b-a946505b02d1",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.046,
+     50.633
+    ]
+   },
+   "emoji": "⛔",
+   "age_group": "18_25",
+   "source": "here_now",
+   "occurred_at": null,
+   "time_of_day": "afternoon",
+   "accuracy_m": null,
+   "status": "approved",
+   "consent_version": "demo",
+   "session_id": "17c682d0-1814-47ec-a019-3dd760c7dd48",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.66
+  },
+  {
+   "id": "9b193704-ba4a-4fec-aace-a68b6a314aa9",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.0418,
+     50.6315
+    ]
+   },
+   "emoji": "🚲",
+   "age_group": "18_25",
+   "source": "here_now",
+   "occurred_at": null,
+   "time_of_day": "afternoon",
+   "accuracy_m": null,
+   "status": "approved",
+   "consent_version": "demo",
+   "session_id": "3960ece6-3ad7-475c-a2ff-d25886b3e5da",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.73
+  },
+  {
+   "id": "1df374e2-971f-4f03-a626-1f2db33241d7",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.0425,
+     50.6325
+    ]
+   },
+   "emoji": "📦",
+   "age_group": "18_25",
+   "source": "here_now",
+   "occurred_at": null,
+   "time_of_day": "afternoon",
+   "accuracy_m": null,
+   "status": "approved",
+   "consent_version": "demo",
+   "session_id": "01a699ad-cabc-4da5-a31f-ee28520958ea",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.8
+  },
+  {
+   "id": "5dd32a45-bfa9-4dff-a8f9-07a31694cbf3",
+   "geom": {
+    "type": "Point",
+    "coordinates": [
+     3.0405,
+     50.636
+    ]
+   },
+   "emoji": "🏗️",
+   "age_group": "18_25",
+   "source": "here_now",
+   "occurred_at": null,
+   "time_of_day": "afternoon",
+   "accuracy_m": null,
+   "status": "approved",
+   "consent_version": "demo",
+   "session_id": "7b0fc553-e1e8-4da9-a582-18651f7ba48e",
+   "is_demo": true,
+   "created_at": null,
+   "t": 0.87
+  }
+ ]
+}

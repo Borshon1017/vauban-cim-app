@@ -15,9 +15,9 @@ def test_boundary_matches_app(ctx):
 
 
 def test_counts_match_the_map_files(ctx):
-    assert tools.count_features(ctx, "lamps")["count_in_district"] == 195
+    assert tools.count_features(ctx, "lamps")["count"] == 195
     crossings = tools.count_features(ctx, "crossings")
-    assert crossings["count_in_district"] == 276
+    assert crossings["count"] == 276
     assert crossings["by_kind"]["with traffic lights"] == 108
     assert sum(crossings["by_kind"].values()) == 276
 

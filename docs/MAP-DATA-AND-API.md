@@ -32,7 +32,7 @@ Base URL and public key are in `.env` (never the secret key). Both calls need th
 
 | What | Call | Notes |
 |---|---|---|
-| Live circles on the map | `POST /rest/v1/rpc/get_hotspots` body `{"p_topic":"safety"}` (or `"crowd"`) | GeoJSON, 50 m squares, only squares with 3 different people. The app refreshes every 30 s and when the tab comes back. |
+| Live circles on the map | `POST /rest/v1/rpc/get_hotspots` body `{"p_topic":"safety"}` (or `"crowd"`) | GeoJSON, 50 m squares, a square shows from the first report. The team can switch on a daily reset (`map_today_only = 1`) so only reports sent today (Paris time) are included; it is off by default. Nothing is ever deleted. Obstacles (`get_obstacles`) follow the same switch. The app refreshes every 30 s and when the tab comes back. |
 | Send a report | `POST /rest/v1/rpc/submit_feedback` with an anonymous user token | Validated and scored on the server (see `supabase/01_schema.sql`) |
 | Read raw reports | Supabase dashboard, schema `private`, table `feedback` | Not reachable with the public key |
 
