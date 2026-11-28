@@ -30,9 +30,9 @@ const STEPS = [
 // the legend words change with the topic: read them from the legend itself
 function legendText(t) {
   const topic = document.body.dataset.topic;
-  if (topic === 'obstacle') return t('tour.legend.obs');
+  if (topic === 'obstacle') return t('tour.legend.obs') + '\n' + t('tour.legend.tap');
   const txt = (id) => (document.getElementById(id)?.textContent || '').trim();
-  return t('tour.legend.dots', { bad: txt('lg-bad'), warn: txt('lg-warn'), good: txt('lg-good') }) + '\n' + t('tour.legend.count');
+  return t('tour.legend.dots', { bad: txt('lg-bad'), warn: txt('lg-warn'), good: txt('lg-good') }) + '\n' + t('tour.legend.count') + '\n' + t('tour.legend.tap');
 }
 
 const shown = (el) => {

@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import './style.css';
 import { T, DEFAULT_LANG, CATEGORY_FALLBACK } from './i18n.js';
 import { VAUBAN_RING, BBOX, inVauban, snapInside, onlyInVauban } from './vauban.js';
-import { addVaubanLayers, LAYER_KEYS, LAYER_DEFAULTS } from './layers.js';
+import { addVaubanLayers, LAYER_KEYS, LAYER_DEFAULTS, BLDG_USES, BLDG_OTHER } from './layers.js';
 import { initChat } from './chat.js';
 import { initSearch } from './search.js';
 import { initTour } from './tour.js';
@@ -325,7 +325,7 @@ function renderLegend() {
     const keys = topic === 'crowd' ? ['legend.crowded', 'legend.busy', 'legend.calm'] : ['legend.unsafe', 'legend.hard', 'legend.good'];
     $('lg-bad').textContent = t(keys[0]); $('lg-warn').textContent = t(keys[1]); $('lg-good').textContent = t(keys[2]);
   }
-  renderCount();
+  renderCount(); renderLegendPop();
 }
 /* ---- obstacles: emoji markers, shown from zoom 16 ---- */
 let obsMarkers = [];
@@ -452,7 +452,7 @@ function hideDetail() { markHot('sel', null); obsMarkers.forEach((m) => m.getEle
 let view3d = false;
 function set3d(on) {
   view3d = on; $('btn-3d').setAttribute('aria-pressed', String(on));
-  applyLayers();
+  applyLayers(); renderLegendPop();
   map.setMaxPitch(on ? 70 : 0);
   map.touchPitch[on ? 'enable' : 'disable']();                         // tilting only in the 3D view; turning is always on
   map.easeTo({ pitch: on ? 60 : 0, bearing: on ? -20 : 0, zoom: on ? Math.max(map.getZoom(), 17) : map.getZoom(), duration: 700 });
@@ -465,7 +465,7 @@ try { Object.assign(layerOn, JSON.parse(store.get('layers') || '{}')); } catch {
 function applyLayers() { if (layerCtl) layerCtl.apply(layerOn, view3d); }
 document.querySelectorAll('input[data-layer]').forEach((el) => {
   el.checked = layerOn[el.dataset.layer] !== false;
-  el.addEventListener('change', () => { layerOn[el.dataset.layer] = el.checked; store.set('layers', JSON.stringify(layerOn)); applyLayers(); });
+  el.addEventListener('change', () => { layerOn[el.dataset.layer] = el.checked; store.set('layers', JSON.stringify(layerOn)); applyLayers(); renderLegendPop(); });
 });
 const layersPop = $('layers-pop'), layersBtn = $('btn-layers');
 function placeLayers() {
@@ -475,13 +475,42 @@ function placeLayers() {
   layersPop.style.top = (r.bottom + 8) + 'px';
   layersPop.style.maxHeight = Math.max(200, window.innerHeight - r.bottom - 20) + 'px';
 }
-function openLayers() { hideDetail(); layersPop.hidden = false; layersBtn.setAttribute('aria-expanded', 'true'); placeLayers(); $('layers-close').focus({ preventScroll: true }); }
+function openLayers() { hideDetail(); closeLegend(false); layersPop.hidden = false; layersBtn.setAttribute('aria-expanded', 'true'); placeLayers(); $('layers-close').focus({ preventScroll: true }); }
 function closeLayers(refocus) { if (layersPop.hidden) return; layersPop.hidden = true; layersBtn.setAttribute('aria-expanded', 'false'); if (refocus) layersBtn.focus({ preventScroll: true }); }
 layersBtn.onclick = () => (layersPop.hidden ? openLayers() : closeLayers(true));
 $('layers-close').onclick = () => closeLayers(true);
 document.addEventListener('pointerdown', (e) => { if (!layersPop.hidden && !layersPop.contains(e.target) && !layersBtn.contains(e.target)) closeLayers(false); }, true);
 window.addEventListener('resize', () => { if (!layersPop.hidden) placeLayers(); });
-$('btn-settings').onclick = () => { closeLayers(false); settings.render(); openDialog($('settings')); };
+/* map legend: the legend pill opens a compact popover under it (same family as the layers one; only one open at a time) */
+const legendPop = $('legend-pop'), legendBtn = $('legend');
+const USE_KEYS = ['use.home', 'use.shop', 'use.industry', 'use.religious', 'use.sport', 'use.annex'];   // same order as BLDG_USES
+$('lgp-uses').innerHTML = [...BLDG_USES.map(([, c], i) => [c, USE_KEYS[i]]), [BLDG_OTHER, 'use.other']]
+  .map(([c, k]) => `<span class="lgp-item"><span class="lgx-sw use" style="background:${c}" aria-hidden="true"></span><span data-i18n="${k}"></span></span>`).join('');
+function renderLegendPop() {
+  const obs = topic === 'obstacle';
+  $('lgp-dots').hidden = obs; $('lgp-note').hidden = obs; $('lgp-obs').hidden = !obs;
+  if (!obs) { $('lgp-bad').textContent = $('lg-bad').textContent; $('lgp-warn').textContent = $('lg-warn').textContent; $('lgp-good').textContent = $('lg-good').textContent; }
+  legendPop.querySelectorAll('[data-layer]').forEach((el) => { el.hidden = layerOn[el.dataset.layer] === false; });
+  $('lgp-3d').hidden = layerOn.buildings === false;
+  $('lgp-uses').hidden = !view3d; $('lgp-3d-off').hidden = view3d;
+  if (!legendPop.hidden) placeLegend();
+}
+function placeLegend() {
+  const r = legendBtn.getBoundingClientRect(), phone = window.innerWidth <= 700, w = phone ? window.innerWidth - 76 : Math.min(340, window.innerWidth - 24);   // phone: same width as the pill, so the 3D and layers buttons stay reachable
+  const top = r.bottom + 8, rep = $('btn-report'), repTop = rep.hidden ? window.innerHeight : rep.getBoundingClientRect().top;
+  legendPop.style.width = w + 'px';
+  legendPop.style.left = (phone ? 12 : Math.max(12, Math.min(r.left, window.innerWidth - w - 12))) + 'px';
+  legendPop.style.top = top + 'px';
+  legendPop.style.maxHeight = Math.max(160, Math.min(window.innerHeight * 0.55, repTop - top - 12)) + 'px';
+}
+function openLegend() { hideDetail(); closeLayers(false); legendPop.hidden = false; legendBtn.setAttribute('aria-expanded', 'true'); renderLegendPop(); placeLegend(); $('legend-close').focus({ preventScroll: true }); }
+function closeLegend(refocus) { if (legendPop.hidden) return; legendPop.hidden = true; legendBtn.setAttribute('aria-expanded', 'false'); if (refocus) legendBtn.focus({ preventScroll: true }); }
+function closePops() { closeLayers(false); closeLegend(false); }
+legendBtn.onclick = () => (legendPop.hidden ? openLegend() : closeLegend(true));
+$('legend-close').onclick = () => closeLegend(true);
+document.addEventListener('pointerdown', (e) => { if (!legendPop.hidden && !legendPop.contains(e.target) && !legendBtn.contains(e.target)) closeLegend(false); }, true);
+window.addEventListener('resize', () => { if (!legendPop.hidden) placeLegend(); });
+$('btn-settings').onclick = () => { closePops(); settings.render(); openDialog($('settings')); };
 $('s-close').onclick = () => closeDialog($('settings'), $('btn-settings'));
 $('btn-3d').onclick = () => set3d(!view3d);
 // phones: language, "About" and the tour live in Settings (the top bar only keeps the logo, search, assistant and settings)
@@ -506,7 +535,8 @@ $('i-close').onclick = () => closeDialog($('info'), $('btn-info'));
 $('i-tour').onclick = () => { closeDialog($('info'), $('btn-info')); tour.start(); };
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!layersPop.hidden) closeLayers(true);
+  if (!legendPop.hidden) closeLegend(true);
+  else if (!layersPop.hidden) closeLayers(true);
   else if (!$('info').hidden) closeDialog($('info'), $('btn-info'));
   else if (!$('settings').hidden) closeDialog($('settings'), $('btn-settings'));
   else if (phase === 'form') { if (!sending) closeForm(true); }
@@ -548,7 +578,7 @@ function setPhase(p) {
   $('sheet').hidden = p !== 'form';
   $('btn-settings').disabled = p !== 'idle';
   $('btn-chat').disabled = p !== 'idle';
-  if (p !== 'idle') { hideDetail(); $('toast').hidden = true; chat.close(); closeLayers(false); }
+  if (p !== 'idle') { hideDetail(); $('toast').hidden = true; chat.close(); closePops(); }
   if (p === 'idle') {
     reportMode = null; fix = null; fixState = null; locating = false; locateSeq++; chosen = null;
     $('form').reset(); $('more').open = false; setMsg(null); renderRatings();
@@ -870,7 +900,7 @@ const search = initSearch({ map, t, getLang: () => lang, bounds: [[BBOX.w, BBOX.
 const tour = initTour({ $, t, store, openDialog, closeDialog, prepare: () => {
   if (phase === 'form' || sending) return false;            // a report is being written: leave it alone
   if (phase !== 'idle') setPhase('idle');
-  chat.close(); hideDetail(); closeLayers(false);
+  chat.close(); hideDetail(); closePops();
   return true;
 } });
 chat.setEnabled(true);                            // the assistant is always on (chat.js shows an offline message when VITE_AGENT_URL is missing)

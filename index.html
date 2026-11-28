@@ -82,13 +82,15 @@
     <button id="btn-3d" class="round" type="button" aria-pressed="false" data-i18n-aria="btn.3d.label"><svg class="ic" aria-hidden="true"><use href="#i-cube"/></svg></button>
     <button id="btn-layers" class="round" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="layers-pop" data-i18n-aria="btn.layers.label"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></button>
     </div>
-    <div id="legend" data-i18n-aria="legend.label">
-      <span class="lg-dots"><span><i class="dot bad"></i><span id="lg-bad"></span></span>
+    <button id="legend" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="legend-pop">
+      <span class="sr-only" data-i18n="legend.label"></span>
+      <span class="lg-main"><span class="lg-dots"><span><i class="dot bad"></i><span id="lg-bad"></span></span>
       <span><i class="dot warn"></i><span id="lg-warn"></span></span>
       <span><i class="dot good"></i><span id="lg-good"></span></span></span>
       <span id="lg-hint" hidden></span>
-      <small id="count"></small>
-    </div>
+      <small id="count"></small></span>
+      <span class="lg-chev" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
+    </button>
     <p id="local-badge" class="local-badge" hidden><span data-i18n="local.badge"></span></p>
   </div>
 
@@ -110,6 +112,43 @@
       <label><input type="checkbox" data-layer="basepoi"><span data-i18n="layer.basepoi"></span></label>
     </div>
     <p class="muted hint" data-i18n="settings.layers.note"></p>
+  </div>
+
+  <!-- legend: compact popover under the legend pill -->
+  <div id="legend-pop" class="layers-pop legend-pop" role="dialog" aria-labelledby="legend-title" hidden>
+    <div class="lp-head">
+      <h2 id="legend-title" data-i18n="legend.label">Légende</h2>
+      <button id="legend-close" class="lp-x" type="button" data-i18n-aria="legend.close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="lgp-body">
+      <section class="lgp-sec" aria-labelledby="lgp-h1">
+        <h3 id="lgp-h1" data-i18n="legend.circles"></h3>
+        <div id="lgp-dots" class="lgp-dots"><span><i class="dot bad"></i><span id="lgp-bad"></span></span><span><i class="dot warn"></i><span id="lgp-warn"></span></span><span><i class="dot good"></i><span id="lgp-good"></span></span></div>
+        <p id="lgp-obs" class="lgp-obs" hidden><span class="lgp-emoji" aria-hidden="true">🚧 🕳️ 🚲</span><span data-i18n="legend.obs.text"></span></p>
+        <p id="lgp-note" class="lgp-note" data-i18n="legend.circles.short"></p>
+      </section>
+      <section class="lgp-sec" aria-labelledby="lgp-h2">
+        <h3 id="lgp-h2" data-i18n="legend.onmap"></h3>
+        <div class="lgp-grid">
+          <span class="lgp-item" data-layer="lamps"><span class="lgx-badge" style="--c:#f2a900" aria-hidden="true">💡</span><span data-i18n="legend.obj.lamps"></span></span>
+          <span class="lgp-item" data-layer="signals"><span class="lgx-badge" style="--c:#d6382e" aria-hidden="true">🚦</span><span data-i18n="legend.obj.signals"></span></span>
+          <span class="lgp-item" data-layer="benches"><span class="lgx-badge" style="--c:#8a6f4d" aria-hidden="true">🪑</span><span data-i18n="legend.obj.benches"></span></span>
+          <span class="lgp-item" data-layer="parking"><span class="lgx-badge" style="--c:#2d5bff" aria-hidden="true">♿</span><span data-i18n="legend.obj.parking"></span></span>
+          <span class="lgp-item" data-layer="bus"><span class="lgx-badge" style="--c:#0d8585" aria-hidden="true">🚌</span><span data-i18n="legend.obj.bus"></span></span>
+          <span class="lgp-item" data-layer="crossings"><span class="lgx-line m" aria-hidden="true"></span><span data-i18n="legend.cross.m"></span></span>
+          <span class="lgp-item" data-layer="crossings"><span class="lgx-line s" aria-hidden="true"></span><span data-i18n="legend.cross.s"></span></span>
+          <span class="lgp-item" data-layer="crossings"><span class="lgx-line u" aria-hidden="true"></span><span data-i18n="legend.cross.u"></span></span>
+          <span class="lgp-item" data-layer="buildings"><span class="lgx-sw" style="background:var(--lg-bldg);border-color:var(--lg-bldg-line)" aria-hidden="true"></span><span data-i18n="legend.bldg"></span></span>
+          <span class="lgp-item" data-layer="trees"><span class="lgx-sw" style="background:var(--lg-tree);border-color:var(--lg-tree)" aria-hidden="true"></span><span data-i18n="legend.tree"></span></span>
+          <span class="lgp-item"><span class="lgx-sw dashed" aria-hidden="true"></span><span data-i18n="legend.area"></span></span>
+        </div>
+      </section>
+      <section id="lgp-3d" class="lgp-sec" aria-labelledby="lgp-h3">
+        <h3 id="lgp-h3" data-i18n="legend.3d"></h3>
+        <div id="lgp-uses" class="lgp-grid"></div>
+        <p id="lgp-3d-off" class="lgp-note" data-i18n="legend.3d.off"></p>
+      </section>
+    </div>
   </div>
 
   <div id="banner" role="alert" hidden data-i18n="err.nobackend"></div>
@@ -357,49 +396,6 @@
       </div>
       </div>
       <h2 id="i-title" data-i18n="info.title"></h2>
-
-      <section class="lgx" aria-labelledby="lgx-title">
-        <h3 id="lgx-title" data-i18n="legend.title"></h3>
-
-        <p class="lgx-sub" data-i18n="legend.circles"></p>
-        <div class="lgx-row"><b data-i18n="topic.safety"></b>
-          <span class="lgx-i"><i class="dot bad"></i><span data-i18n="legend.unsafe"></span></span>
-          <span class="lgx-i"><i class="dot warn"></i><span data-i18n="legend.hard"></span></span>
-          <span class="lgx-i"><i class="dot good"></i><span data-i18n="legend.good"></span></span></div>
-        <div class="lgx-row"><b data-i18n="topic.crowd"></b>
-          <span class="lgx-i"><i class="dot bad"></i><span data-i18n="legend.crowded"></span></span>
-          <span class="lgx-i"><i class="dot warn"></i><span data-i18n="legend.busy"></span></span>
-          <span class="lgx-i"><i class="dot good"></i><span data-i18n="legend.calm"></span></span></div>
-        <p class="muted hint" data-i18n="legend.circles.note"></p>
-
-        <p class="lgx-sub" data-i18n="legend.obs.title"></p>
-        <div class="lgx-item"><span class="lgx-emoji" aria-hidden="true">🚧 🕳️ 🚲</span><span data-i18n="legend.obs.text"></span></div>
-
-        <p class="lgx-sub" data-i18n="legend.objects"></p>
-        <div class="lgx-item"><span class="lgx-badge" style="--c:#f2a900" aria-hidden="true">💡</span><span data-i18n="legend.obj.lamps"></span></div>
-        <div class="lgx-item"><span class="lgx-badge" style="--c:#d6382e" aria-hidden="true">🚦</span><span data-i18n="legend.obj.signals"></span></div>
-        <div class="lgx-item"><span class="lgx-badge" style="--c:#8a6f4d" aria-hidden="true">🪑</span><span data-i18n="legend.obj.benches"></span></div>
-        <div class="lgx-item"><span class="lgx-badge" style="--c:#2d5bff" aria-hidden="true">♿</span><span data-i18n="legend.obj.parking"></span></div>
-        <div class="lgx-item"><span class="lgx-badge" style="--c:#0d8585" aria-hidden="true">🚌</span><span data-i18n="legend.obj.bus"></span></div>
-
-        <p class="lgx-sub" data-i18n="legend.lines"></p>
-        <div class="lgx-item"><span class="lgx-line m" aria-hidden="true"></span><span data-i18n="legend.cross.m"></span></div>
-        <div class="lgx-item"><span class="lgx-line s" aria-hidden="true"></span><span data-i18n="legend.cross.s"></span></div>
-        <div class="lgx-item"><span class="lgx-line u" aria-hidden="true"></span><span data-i18n="legend.cross.u"></span></div>
-        <div class="lgx-item"><span class="lgx-sw" style="background:var(--lg-bldg);border-color:var(--lg-bldg-line)" aria-hidden="true"></span><span data-i18n="legend.bldg"></span></div>
-        <div class="lgx-uses"><span class="lgx-uses-h" data-i18n="legend.bldg.uses"></span>
-          <span class="lgx-use"><span class="lgx-sw" style="background:#f0d2b0" aria-hidden="true"></span><span data-i18n="use.home"></span></span>
-          <span class="lgx-use"><span class="lgx-sw" style="background:#b7d0ec" aria-hidden="true"></span><span data-i18n="use.shop"></span></span>
-          <span class="lgx-use"><span class="lgx-sw" style="background:#c8bfdd" aria-hidden="true"></span><span data-i18n="use.industry"></span></span>
-          <span class="lgx-use"><span class="lgx-sw" style="background:#e6c983" aria-hidden="true"></span><span data-i18n="use.religious"></span></span>
-          <span class="lgx-use"><span class="lgx-sw" style="background:#bcdcb0" aria-hidden="true"></span><span data-i18n="use.sport"></span></span>
-          <span class="lgx-use"><span class="lgx-sw" style="background:#d8dce1" aria-hidden="true"></span><span data-i18n="use.annex"></span></span>
-          <span class="lgx-use"><span class="lgx-sw" style="background:#e4ddd2" aria-hidden="true"></span><span data-i18n="use.other"></span></span>
-        </div>
-        <div class="lgx-item"><span class="lgx-sw" style="background:var(--lg-tree);border-color:var(--lg-tree)" aria-hidden="true"></span><span data-i18n="legend.tree"></span></div>
-        <div class="lgx-item"><span class="lgx-sw dashed" aria-hidden="true"></span><span data-i18n="legend.area"></span></div>
-        <p class="muted hint" data-i18n="settings.layers.note"></p>
-      </section>
 
       <h3 data-i18n="info.h1"></h3><p data-i18n-html="info.p1"></p>
       <h3 data-i18n="info.h2"></h3><p data-i18n-html="info.p2"></p>

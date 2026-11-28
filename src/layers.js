@@ -213,16 +213,16 @@ function widenRoads(map, lat = 50.636) {
 
 // ---- add everything to the map. Returns controls for the Settings screen.
 // 3D buildings coloured by their use (BD TOPO "usage", field `u`). Soft colours so the report circles stay readable;
-// the flat 2D map keeps its grey buildings. Keep in sync with BLDG_USES (legend in the info dialog).
+// the flat 2D map keeps its grey buildings. The map legend popover reads BLDG_USES and BLDG_OTHER.
 export const BLDG_USES = [
-  ['Résidentiel', '#f0d2b0'],               // housing: warm sand
-  ['Commercial et services', '#b7d0ec'],    // shops and services: soft blue
-  ['Industriel', '#c8bfdd'],                // industry: lavender grey
-  ['Religieux', '#e6c983'],                 // churches: sandstone
-  ['Sportif', '#bcdcb0'],                   // sports: soft green
-  ['Annexe', '#d8dce1'],                    // sheds, garages: pale grey
+  ['Résidentiel', '#f7d3b0'],               // housing: soft peach
+  ['Commercial et services', '#b8d3f5'],    // shops and services: sky blue
+  ['Industriel', '#d3c4f0'],                // industry: lilac
+  ['Religieux', '#f3d68a'],                 // churches: butter gold
+  ['Sportif', '#b4e6d6'],                   // sports: mint (not green, so it is not mistaken for a 'good' circle)
+  ['Annexe', '#cfd5dd'],                    // sheds, garages: cool light grey
 ];
-const BLDG_OTHER = '#e4ddd2';               // "Indifférencié" (use not known): light stone
+export const BLDG_OTHER = '#ece7df';               // "Indifférencié" (use not known): warm off-white
 const BLDG_USE_COLOR = ['match', ['get', 'u'], ...BLDG_USES.flat(), BLDG_OTHER];
 
 export async function addVaubanLayers(map) {
