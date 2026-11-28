@@ -8,7 +8,7 @@
 //    comments show right away (no team to review them here). Like the server's p_today / private.settings 'map_today_only',
 //    get_hotspots and get_obstacles take p_today (default false): true limits the map to reports sent today (Europe/Paris day);
 //    false = all reports, obstacles keep their 30-day window. The switch lives in Settings (main.js), not here.
-//  - obstacles: position rounded to a 10 m grid
+//  - obstacles (Spots in the app): position rounded to a 10 m grid; the emoji must be in the allow-list (emoji-allow.js)
 // Storage: IndexedDB (one document), with an in-memory fallback when the browser blocks storage.
 // Rows use the column names of private.feedback and private.obstacles, so an export maps 1:1 to the SQL tables
 // (see docs/local-data-format.md). geom is a GeoJSON Point [lon, lat].
@@ -18,6 +18,7 @@
 
 import { inVauban } from './vauban.js';
 import { CATEGORY_FALLBACK } from './i18n.js';
+import { isAllowedEmoji } from './emoji-allow.js';
 
 export const SETTINGS = {                          // mirrors private.settings (new rules: k 1, today only)
   k_threshold: 1, grid_m: 50, max_per_hour: 20, max_past_days: 365, comments_auto_approve: 1,
@@ -177,19 +178,27 @@ export function createLocalDb({ store, demoUrl } = {}) {
     if (ans !== null) {
       if (typeof ans !== 'object' || Array.isArray(ans)) fail('Invalid answers');
       if (topic === 'safety') {
-        const pr = ans.problems;
-        if (!pr || typeof pr !== 'object' || Array.isArray(pr)) fail('Invalid answers');
-        const keys = Object.keys(pr);
-        if (keys.length < 1 || keys.length > 8) fail('Invalid answers');
-        for (const k of keys) {
-          if (!CATS.some((c) => c.code === k && c.topic === 'safety')) fail('Invalid category for this topic');
-          if (!Number.isInteger(pr[k]) || pr[k] < 1 || pr[k] > 5) fail('Invalid rating');
+        if (ans.feeling !== undefined) {                       // new answers: one direct feeling (1 unpleasant, 2 neutral, 3 pleasant) + the items noticed
+          if (!Number.isInteger(ans.feeling) || ans.feeling < 1 || ans.feeling > 3) fail('Invalid answers');
+          const nt = ans.notice;
+          if (!Array.isArray(nt) || nt.length < 1 || nt.length > 8 || nt.some((k) => typeof k !== 'string') || new Set(nt).size !== nt.length) fail('Invalid answers');
+          for (const k of nt) if (!CATS.some((c) => c.code === k && c.topic === 'safety')) fail('Invalid category for this topic');
+          score = ans.feeling; category = nt[0]; clean = { feeling: score, notice: nt };
+        } else {                                               // older answers: each item rated 1..5, still accepted
+          const pr = ans.problems;
+          if (!pr || typeof pr !== 'object' || Array.isArray(pr)) fail('Invalid answers');
+          const keys = Object.keys(pr);
+          if (keys.length < 1 || keys.length > 8) fail('Invalid answers');
+          for (const k of keys) {
+            if (!CATS.some((c) => c.code === k && c.topic === 'safety')) fail('Invalid category for this topic');
+            if (!Number.isInteger(pr[k]) || pr[k] < 1 || pr[k] > 5) fail('Invalid rating');
+          }
+          const avg = keys.reduce((s, k) => s + pr[k], 0) / keys.length;
+          score = avg < 2.5 ? 1 : avg < 3.5 ? 2 : 3;
+          category = [...keys].sort((x, y) => pr[x] - pr[y] || (x < y ? -1 : 1))[0];
+          clean = { problems: pr };
         }
-        const avg = keys.reduce((s, k) => s + pr[k], 0) / keys.length;
-        score = avg < 2.5 ? 1 : avg < 3.5 ? 2 : 3;
-        category = [...keys].sort((x, y) => pr[x] - pr[y] || (x < y ? -1 : 1))[0];
         feeling = ['unsafe', 'hard', 'good'][score - 1];
-        clean = { problems: pr };
         if (ans.modes != null) {
           if (!Array.isArray(ans.modes) || ans.modes.length > 6 || ans.modes.some((m) => !MODES.includes(m))) fail('Invalid answers');
           clean.modes = ans.modes; mode = ans.modes[0] ?? null;
@@ -237,7 +246,7 @@ export function createLocalDb({ store, demoUrl } = {}) {
     if (!['here_now', 'remembered'].includes(source)) fail('Invalid report type');
     if (!AGES.includes(a.p_age_group)) fail('Invalid answers');
     const e = a.p_emoji;
-    if (typeof e !== 'string' || e.length < 1 || e.length > 12 || /[\p{L}\p{N}\s<>&"']/u.test(e) || /^[\u0001-\u007f]*$/.test(e)) fail('Invalid emoji');
+    if (typeof e !== 'string' || e.length < 1 || e.length > 12 || /[\p{L}\p{N}\s<>&"']/u.test(e) || /^[\u0001-\u007f]*$/.test(e) || !isAllowedEmoji(e)) fail('Invalid emoji');   // only the allow-list (src/emoji-allow.js = private.allowed_emoji)
     if (!a.p_consent_version || String(a.p_consent_version).length > 20) fail('Consent required');
     if (!inVauban(a.p_lon, a.p_lat)) fail('This location is outside the Vauban area');
     if (recent(state.obstacles, now) >= SETTINGS.max_obstacles_per_hour) fail('Too many reports, please try again later');

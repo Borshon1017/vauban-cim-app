@@ -1,6 +1,6 @@
 # Ask the map: the agent
 
-The chat behind the "Ask the map" button. You ask something like "where do people feel unsafe crossing the street? Is there a crossing nearby?" and an LLM agent works it out with a handful of tools, answers in French or English and highlights the places on the map.
+The chat behind the "Ask the map" button. You ask something like "which crossings do people find unpleasant? Is there a crossing nearby?" and an LLM agent works it out with a handful of tools, answers in French or English and highlights the places on the map.
 
 The model runs on the provider's servers through an OpenAI-compatible API: Groq's free tier by default (model `openai/gpt-oss-120b`, with `openai/gpt-oss-20b` as a fallback when the first is rate limited). Any other OpenAI-compatible provider, such as Mistral or Cerebras, works by changing environment variables. This service is just the loop around the model, so it needs no GPU and fits on a free Cloud Run or Render instance.
 
@@ -18,7 +18,7 @@ The model gets the question and a list of tools, asks for the ones it needs, rea
 
 | Tool | What it does |
 |---|---|
-| `get_hotspots` | the public safety or crowd squares, filtered by issue, area or score, with a nearby landmark so answers can say "60 m from 41 Rue du Port" |
+| `get_hotspots` | the public safety or crowd squares (Unpleasant / Neutral / Pleasant and Quiet / Moderate / Very busy), filtered by item, area or score, with a nearby landmark so answers can say "60 m from 41 Rue du Port" |
 | `nearby_features` | lamps, crossings, traffic lights, benches, bus stops, parking, trees or buildings around a point |
 | `count_features` | how many of something the district has (crossings split by with and without lights) |
 | `hotspots_with_nearby` | checks every square against one layer, e.g. "squares about crossings with no crossing within 40 m" |

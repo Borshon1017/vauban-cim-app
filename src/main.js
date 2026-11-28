@@ -11,11 +11,12 @@ import { initTour } from './tour.js';
 import { cfg } from './config.js';
 import { createLocalDb } from './localdb.js';
 import { initSettings } from './settings.js';
+import { EMOJI_PRESETS, EMOJI_GROUPS, emojiGroupItems, findEmoji, isAllowedEmoji, normEmoji } from './emoji-allow.js';
 
 /* ---------- config ---------- */
 const URL = cfg.supabaseUrl;                      // built-in values from .env (config.js)
 const KEY = cfg.supabaseKey;
-const CONSENT_VERSION = 'v4';                     // bump when the consent / privacy text changes
+const CONSENT_VERSION = 'v5';                     // bump when the consent / privacy text changes
 const CAMPUS = [3.045, 50.6335];                  // a point inside Vauban: where the map goes if you start a report while looking elsewhere
 const FAR_FROM_FIX_M = 100;                       // pin further than this from the GPS fix = "remembered" report
 const LOW_ACC_M = 100;                            // GPS fix less precise than this: ask the user to place the pin themselves
@@ -122,12 +123,10 @@ const FEEL = {                                     // word used for the average 
   safety: ['unsafe', 'hard', 'good'],
   crowd:  ['crowded', 'busy', 'calm']
 };
-const OBSTACLES = [                                // preset emoji obstacles: [id (text key obs.<id>), emoji]
-  ['construction', '🚧'], ['pothole', '🕳️'], ['car', '🚗'], ['scooter', '🛴'], ['bike', '🚲'], ['bins', '🗑️'], ['tree', '🌳'], ['water', '💧'],
-  ['ice', '🧊'], ['debris', '🪨'], ['works', '🏗️'], ['boxes', '📦'], ['sign', '🪧'], ['blocked', '⛔'], ['warning', '⚠️'], ['wall', '🧱']
-];
-const obstacleLabel = (emoji) => { const o = OBSTACLES.find((x) => x[1] === emoji); return o ? t('obs.' + o[0]) : t('obs.custom.label'); };
-const RATE_FACES = ['f-unsafe', 'f-sad', 'f-hard', 'f-good', 'f-vgood'];   // very unsafe .. very safe
+// Spots: only emojis from the allow-list (emoji-allow.js). Presets use the text key obs.<id>; the others show their English name (EN)
+// or a French label when we have one, else the generic "Repère" (FR).
+const emojiLabel = (x) => (x.id ? t('obs.' + x.id) : lang === 'fr' ? (x.fr || t('obs.generic')) : x.n);
+const obstacleLabel = (emoji) => { const x = findEmoji(emoji); return x ? emojiLabel(x) : t('obs.custom.label'); };
 const formTopic = () => (document.querySelector('input[name="topic"]:checked') || {}).value || topic;
 
 /* ---------- categories (texts come from the database when available) ---------- */
@@ -135,25 +134,19 @@ let cats = CATEGORY_FALLBACK.map(([code, en, fr, tp]) => ({ code, en, fr, topic:
 const catName = (code) => { const c = cats.find((x) => x.code === code); return c ? (lang === 'fr' ? (c.fr || c.en) : c.en) : code; };
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// Safety: the problems people can pick (several allowed)
+// Safety: the items people notice (several allowed, picked in this order)
 const checkedVals = (name) => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((e) => e.value);
+let noticeOrder = [];                                                          // the codes in the order they were ticked: the first one is the category stored with the report
+const noticed = () => { const on = new Set(checkedVals('problem')); return noticeOrder.filter((c) => on.has(c)); };
 function renderCats() {
   const prev = new Set(checkedVals('problem'));
   $('cats').innerHTML = cats.filter((c) => c.topic === 'safety' && c.code !== 'good_place').map((c) =>
     `<label><input type="checkbox" name="problem" value="${esc(c.code)}"><span>${esc(catName(c.code))}</span></label>`).join('');
-  document.querySelectorAll('input[name="problem"]').forEach((el) => { el.checked = prev.has(el.value); el.addEventListener('change', renderRatings); });
-  renderRatings();
-}
-// ...and one rating row (very unsafe .. very safe) for each problem picked
-function renderRatings() {
-  const picked = checkedVals('problem');
-  const old = {}; picked.forEach((c) => { old[c] = val('rate-' + c); });
-  $('ratings-field').hidden = picked.length === 0;
-  $('ratings').innerHTML = picked.map((c) =>
-    `<div class="rate-row"><p class="rate-q">${t('rate.q', { p: '<b>' + esc(catName(c)) + '</b>' })}</p><div class="rates">` +
-    [1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="rate-${esc(c)}" value="${n}"${old[c] === String(n) ? ' checked' : ''}>` +
-      `<span class="rf r${n}"><svg class="face" aria-hidden="true"><use href="#${RATE_FACES[n - 1]}"/></svg><span class="vh">${t('rate.' + n)}</span></span></label>`).join('') +
-    `</div><div class="scale"><span>${t('rate.1')}</span><span>${t('rate.5')}</span></div></div>`).join('');
+  noticeOrder = noticeOrder.filter((c) => prev.has(c));
+  document.querySelectorAll('input[name="problem"]').forEach((el) => {
+    el.checked = prev.has(el.value);
+    el.addEventListener('change', () => { noticeOrder = noticeOrder.filter((c) => c !== el.value); if (el.checked) noticeOrder.push(el.value); });
+  });
 }
 async function loadCategories() {
   const { data, error } = await curDb().categories();
@@ -165,25 +158,69 @@ async function loadCategories() {
 }
 
 /* the form shows the questions of the chosen topic */
+const emojiRadio = (x, on) => `<label><input type="radio" name="emoji" value="${x.e}"${on ? ' checked' : ''}><span class="emo" role="img" aria-label="${esc(emojiLabel(x))}" title="${esc(emojiLabel(x))}">${x.e}</span></label>`;
+let moreOpen = false, pickedExtra = null, pickTab = EMOJI_GROUPS[0].id, pickQuery = '';   // pickedExtra: an emoji chosen in the picker (not one of the 16 presets)
+const emoName = (x) => (lang === 'fr' && x.fr) || x.n;
+const emoBtn = (x) => `<button type="button" data-e="${x.e}" aria-label="${esc(emoName(x))}" title="${esc(emoName(x))}">${x.e}</button>`;
+let searchIndex = null;
+function pickerItems() {                                                      // what the grid shows: the search results or the active tab
+  const q = pickQuery.trim().toLowerCase();
+  if (!q) return emojiGroupItems(pickTab);
+  if (!searchIndex) searchIndex = EMOJI_GROUPS.flatMap((g) => emojiGroupItems(g.id));
+  return searchIndex.filter((x) => x.n.toLowerCase().includes(q) || (x.fr && x.fr.toLowerCase().includes(q))).slice(0, 150);
+}
+function renderPickerGrid() {                                                 // only the open tab is drawn (at most ~220 buttons)
+  const items = pickerItems();
+  $('emo-grid').innerHTML = items.length ? items.map(emoBtn).join('') : `<p class="muted">${t('obs.none')}</p>`;
+  $('emo-grid').scrollTop = 0;
+  document.querySelectorAll('.emo-tab').forEach((b) => b.setAttribute('aria-selected', String(!pickQuery.trim() && b.dataset.tab === pickTab)));
+}
+function renderPicker() {
+  const box = $('emojis-more');
+  box.hidden = !moreOpen;
+  if (!moreOpen) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="emo-tabs" role="tablist" aria-label="${esc(t('obs.tabs'))}">` + EMOJI_GROUPS.map((g) =>
+    `<button type="button" role="tab" class="emo-tab" data-tab="${g.id}" aria-selected="false" aria-label="${esc(t('obs.tab.' + g.id))}" title="${esc(t('obs.tab.' + g.id))}">${g.icon}</button>`).join('') + '</div>' +
+    `<input type="search" id="emo-search" class="emo-search" autocomplete="off" enterkeyhint="search" placeholder="${esc(t('obs.search'))}" aria-label="${esc(t('obs.search'))}" value="${esc(pickQuery)}">` +
+    '<div id="emo-grid" class="emo-grid" role="group"></div>';
+  box.querySelectorAll('.emo-tab').forEach((b) => { b.onclick = () => { pickTab = b.dataset.tab; pickQuery = ''; $('emo-search').value = ''; renderPickerGrid(); }; });
+  $('emo-search').oninput = (e) => { pickQuery = e.target.value; renderPickerGrid(); };
+  $('emo-grid').onclick = (e) => {
+    const b = e.target.closest('button[data-e]'); if (!b) return;
+    pickedExtra = findEmoji(b.dataset.e); moreOpen = false; pickQuery = '';
+    document.querySelectorAll('input[name="emoji"]').forEach((x) => { x.checked = false; });
+    renderEmojis();
+    const r = [...document.querySelectorAll('input[name="emoji"]')].find((x) => x.checked); if (r) r.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  renderPickerGrid();
+}
 function renderEmojis() {
   const prev = val('emoji');
-  $('emojis').innerHTML = OBSTACLES.map(([id, e]) =>
-    `<label><input type="radio" name="emoji" value="${e}"><span class="emo" role="img" aria-label="${esc(t('obs.' + id))}" title="${esc(t('obs.' + id))}">${e}</span></label>`).join('') +
-    `<label><input type="radio" name="emoji" value="custom"><span class="emo plus" aria-label="${esc(t('obs.custom.label'))}" title="${esc(t('obs.custom.label'))}">＋</span></label>`;
-  if (prev) { const el = [...document.querySelectorAll('input[name="emoji"]')].find((x) => x.value === prev); if (el) el.checked = true; }
-  document.querySelectorAll('input[name="emoji"]').forEach((r) => r.addEventListener('change', syncEmojiField));
+  if (prev && !EMOJI_PRESETS.some((x) => x.e === prev)) pickedExtra = findEmoji(prev) || pickedExtra;
+  const lbl = t(moreOpen ? 'obs.less' : 'obs.more');
+  const extra = pickedExtra && !EMOJI_PRESETS.some((x) => normEmoji(x.e) === normEmoji(pickedExtra.e)) ? pickedExtra : null;
+  const want = prev || (extra && extra.e);
+  $('emojis').innerHTML = EMOJI_PRESETS.map((x) => emojiRadio(x, x.e === want)).join('') + (extra ? emojiRadio(extra, extra.e === want) : '') +
+    `<button type="button" class="emo plus" id="emoji-plus" aria-expanded="${moreOpen}" aria-controls="emojis-more" aria-label="${esc(lbl)}" title="${esc(lbl)}">${moreOpen ? '−' : '＋'}</button>`;
+  $('emoji-plus').onclick = () => { moreOpen = !moreOpen; renderEmojis(); if (moreOpen) $('emojis-more').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); else $('emoji-plus').focus({ preventScroll: true }); };
+  renderPicker();
 }
-function syncEmojiField() {
-  const custom = val('emoji') === 'custom';
-  $('emoji-custom-wrap').hidden = !custom;
-  if (custom) $('emoji-custom').focus({ preventScroll: true });
-}
-// exactly one emoji: a single visible symbol, no letters or digits
-function cleanEmoji(raw) {
-  const v = (raw || '').trim();
-  if (!v || v.length > 16 || /[\p{L}\p{N}\s<>&"']/u.test(v) || !/\p{Extended_Pictographic}/u.test(v)) return null;
-  if (typeof Intl !== 'undefined' && Intl.Segmenter) { if ([...new Intl.Segmenter().segment(v)].length !== 1) return null; }
-  return v;
+/* ---------- 3-step slider: tap a stop, drag the thumb, or use the arrow keys (the radios inside do the keyboard work) ---------- */
+function initSliders() {
+  document.querySelectorAll('.s3').forEach((box) => {
+    const inputs = [...box.querySelectorAll('input[type=radio]')];
+    const stopAt = (x) => { const r = box.getBoundingClientRect(); return Math.max(0, Math.min(2, Math.floor(((x - r.left) / r.width) * 3))); };
+    const pick = (i, focus) => { const el = inputs[i]; if (!el) return; if (!el.checked) { el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); } if (focus) el.focus({ preventScroll: true }); };
+    let drag = false;
+    box.addEventListener('pointerdown', (e) => {
+      if (e.button > 0 || locked()) return;
+      drag = true; try { box.setPointerCapture(e.pointerId); } catch { /* old browsers */ }
+      pick(stopAt(e.clientX), true); e.preventDefault();
+    });
+    box.addEventListener('pointermove', (e) => { if (drag) pick(stopAt(e.clientX), false); });
+    const end = (e) => { drag = false; try { box.releasePointerCapture(e.pointerId); } catch { /* not captured */ } };
+    box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  });
 }
 function renderFormTopic(reset) {
   const tp = formTopic();
@@ -192,10 +229,10 @@ function renderFormTopic(reset) {
   $('more').hidden = tp === 'obstacle';
   $('q-count').textContent = t(reportMode === 'later' ? 'crowd.count.q.later' : 'crowd.count.q.now');
   if (reset) {
-    ['problem', 'modes', 'count', 'peak', 'emoji'].forEach((n) => document.querySelectorAll(`input[name="${n}"]`).forEach((e) => { e.checked = false; }));
-    $('emoji-custom').value = '';
+    ['problem', 'feeling', 'modes', 'count', 'peak', 'emoji'].forEach((n) => document.querySelectorAll(`input[name="${n}"]`).forEach((e) => { e.checked = false; }));
+    moreOpen = false; pickedExtra = null; pickQuery = ''; noticeOrder = [];
   }
-  renderEmojis(); syncEmojiField();
+  renderEmojis();
   renderCats();
 }
 document.querySelectorAll('input[name="topic"]').forEach((r) => { r.addEventListener('change', () => renderFormTopic(true)); });
@@ -413,9 +450,7 @@ function renderDetail() {
   const f = (avg < 1.67 ? 0 : avg < 2.34 ? 1 : 2), word = FEEL[topic][f];
   let lines;
   if (topic === 'crowd') {
-    const cnt = Number(p.avg_count);
-    lines = (cnt > 0 ? `<span>${t('detail.crowd.count', { n: cnt })}</span>` : '') +
-            `<span>${t('detail.crowd', { f: t('detail.feel.' + word) })}</span>`;
+    lines = `<span>${t('detail.crowd', { f: t('detail.feel.' + word) })}</span>`;
   } else {
     const topicLine = ['good_place', 'crowd_calm'].includes(p.top_category) ? t('detail.topic.none') : t('detail.topic', { c: esc(catName(p.top_category)) });
     lines = `<span>${topicLine}</span><span>${t('detail.feel', { f: t('detail.feel.' + word) })}</span>`;
@@ -581,7 +616,7 @@ function setPhase(p) {
   if (p !== 'idle') { hideDetail(); $('toast').hidden = true; chat.close(); closePops(); }
   if (p === 'idle') {
     reportMode = null; fix = null; fixState = null; locating = false; locateSeq++; chosen = null;
-    $('form').reset(); $('more').open = false; setMsg(null); renderRatings();
+    $('form').reset(); $('more').open = false; setMsg(null); noticeOrder = []; pickedExtra = null; moreOpen = false; pickQuery = ''; renderEmojis();
   }
   const focusEl = { idle: $('btn-report'), mode: $('mode-title'), pick: $('pick-help') }[p];
   if (focusEl && p !== 'idle') { focusEl.tabIndex = -1; focusEl.focus({ preventScroll: true }); }
@@ -825,20 +860,15 @@ $('form').addEventListener('submit', async (e) => {
     answers = { count: Number(count) };
     if (val('peak')) answers.peak = val('peak');
   } else if (ft === 'obstacle') {
-    const chosenEmoji = val('emoji');
-    if (!chosenEmoji) { invalid('emoji', 'val.emoji'); return; }
-    emoji = chosenEmoji === 'custom' ? cleanEmoji($('emoji-custom').value) : chosenEmoji;
-    if (!emoji) { invalid('emoji', chosenEmoji === 'custom' && $('emoji-custom').value.trim() ? 'val.emoji.bad' : 'val.emoji', $('emoji-custom')); return; }
+    emoji = val('emoji');
+    if (!emoji) { invalid('emoji', 'val.emoji'); return; }
+    if (!isAllowedEmoji(emoji)) { invalid('emoji', 'val.emoji.bad'); return; }
   } else {
-    const picked = checkedVals('problem');
+    const feeling = Number(val('feeling'));
+    if (![1, 2, 3].includes(feeling)) { invalid('feeling', 'val.feeling'); return; }
+    const picked = noticed();
     if (!picked.length) { invalid('problem', 'val.problems'); return; }
-    const problems = {};
-    for (const c of picked) {
-      const r = val('rate-' + c);
-      if (!r) { invalid('rate-' + c, 'val.rate'); return; }
-      problems[c] = Number(r);
-    }
-    answers = { problems };
+    answers = { feeling, notice: picked };
     if (checkedVals('modes').length) answers.modes = checkedVals('modes');
   }
   const age = val('age');
@@ -905,7 +935,7 @@ const tour = initTour({ $, t, store, openDialog, closeDialog, prepare: () => {
 } });
 chat.setEnabled(true);                            // the assistant is always on (chat.js shows an offline message when VITE_AGENT_URL is missing)
 document.body.dataset.topic = topic;
-applyStatic(); renderSource(); renderFormTopic(false); renderLegend(); renderPickHelp(); renderInfoVersion(); setCtrlLabels(); buildTimeSelects();
+applyStatic(); renderSource(); renderFormTopic(false); initSliders(); renderLegend(); renderPickHelp(); renderInfoVersion(); setCtrlLabels(); buildTimeSelects();
 setPhase('idle');
 loadCategories();
 if (!consentOk) { $('consent').hidden = false; } else tour.offer();

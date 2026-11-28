@@ -1,4 +1,4 @@
--- Vauban-CIM · Secure spatial backend · schema (v7: Safety + Crowd questionnaires + emoji Obstacles, "here now" vs "remembered" reports, FR/EN, reviewed comments; a square shows from the first report; the public map shows only today's reports)
+-- Vauban-CIM · Secure spatial backend · schema (v8: neutral wording, Spots emoji allow-list; v7: Safety + Crowd questionnaires + emoji Obstacles, "here now" vs "remembered" reports, FR/EN, reviewed comments; a square shows from the first report; the public map shows only today's reports)
 -- Run this whole file in Supabase → SQL Editor → New query → Run.
 -- It is safe to run again. If you already ran v1, running this file UPGRADES it and keeps your data.
 
@@ -47,11 +47,11 @@ insert into public.categories (code, label, label_fr, sort_order, topic) values
   ('traffic',    'Traffic',                   'Circulation',                  2, 'safety'),
   ('sidewalk',   'Sidewalk',                  'Trottoir',                     3, 'safety'),
   ('bike_lane',  'Bike lane',                 'Piste cyclable',               4, 'safety'),
-  ('lighting',   'Lighting / too dark',       'Éclairage / trop sombre',      5, 'safety'),
+  ('lighting',   'Lighting',                  'Éclairage',      5, 'safety'),
   ('surface',    'Road or path surface',      'Revêtement de la chaussée ou du chemin', 6, 'safety'),
-  ('enclosed',   'Narrow or enclosed street', 'Rue étroite ou oppressante',   7, 'safety'),
+  ('enclosed',   'Narrow or enclosed street', 'Rue étroite ou fermée',       7, 'safety'),
   ('other',      'Other',                     'Autre',                        8, 'safety'),
-  ('good_place', 'Nothing to report, it works well here', 'Rien à signaler, ça fonctionne bien ici', 9, 'safety'),
+  ('good_place', 'Nothing in particular, it feels fine here', 'Rien de particulier, ça va ici', 9, 'safety'),
   -- Crowd
   ('crowd_transit',  'Bus, tram or metro',           'Bus, tram ou métro',             11, 'crowd'),
   ('crowd_sidewalk', 'Sidewalk or crossing',         'Trottoir ou passage piéton',     12, 'crowd'),
@@ -59,7 +59,7 @@ insert into public.categories (code, label, label_fr, sort_order, topic) values
   ('crowd_queue',    'Queue or waiting area',        'File d’attente ou zone d’attente', 14, 'crowd'),
   ('crowd_event',    'Event, market or campus rush', 'Événement, marché ou heure de pointe du campus', 15, 'crowd'),
   ('crowd_other',    'Other',                        'Autre',                          16, 'crowd'),
-  ('crowd_calm',     'Quiet place, never crowded',   'Endroit calme, jamais bondé',    17, 'crowd'),
+  ('crowd_calm',     'Quiet place',                'Endroit calme',                  17, 'crowd'),
   ('crowd_general',  'Crowd level',                  'Niveau d’affluence',             18, 'crowd')
 on conflict (code) do update
   set label = excluded.label, label_fr = excluded.label_fr, sort_order = excluded.sort_order, topic = excluded.topic;
@@ -182,21 +182,40 @@ begin
     if jsonb_typeof(p_answers) <> 'object' then raise exception 'Invalid answers'; end if;
 
     if p_topic = 'safety' then
-      -- problems: {"lighting": 2, "crossing": 4}  each problem rated 1 (very unsafe) .. 5 (very safe)
-      if coalesce(jsonb_typeof(p_answers->'problems'), '') <> 'object' then raise exception 'Invalid answers'; end if;
-      select count(*) into n_prob from jsonb_object_keys(p_answers->'problems');
-      if n_prob not between 1 and 8 then raise exception 'Invalid answers'; end if;
-      for r in select key, value from jsonb_each(p_answers->'problems') loop
-        if not exists (select 1 from public.categories c where c.code = r.key and c.topic = 'safety') then
-          raise exception 'Invalid category for this topic';
-        end if;
-        if jsonb_typeof(r.value) <> 'number' or (r.value::text) !~ '^[1-5]$' then raise exception 'Invalid rating'; end if;
-      end loop;
-      select avg((value #>> '{}')::numeric) into v_avg from jsonb_each(p_answers->'problems');
-      v_score := case when v_avg < 2.5 then 1 when v_avg < 3.5 then 2 else 3 end;
-      select key into v_category from jsonb_each(p_answers->'problems') order by (value #>> '{}')::int, key limit 1;
+      if p_answers ? 'feeling' then
+        -- feeling: how the person feels here, 1 unpleasant (red) / 2 neutral (yellow) / 3 pleasant (green); it IS the score.
+        -- notice: what they notice, 1..8 different safety item codes (the first one becomes the category)
+        if coalesce(jsonb_typeof(p_answers->'feeling'), '') <> 'number' or (p_answers->>'feeling') !~ '^[1-3]$' then raise exception 'Invalid answers'; end if;
+        if coalesce(jsonb_typeof(p_answers->'notice'), '') <> 'array' then raise exception 'Invalid answers'; end if;
+        n_prob := jsonb_array_length(p_answers->'notice');
+        if n_prob not between 1 and 8 then raise exception 'Invalid answers'; end if;
+        if exists (select 1 from jsonb_array_elements(p_answers->'notice') m where jsonb_typeof(m) <> 'string') then raise exception 'Invalid answers'; end if;
+        if (select count(distinct m #>> '{}') from jsonb_array_elements(p_answers->'notice') m) <> n_prob then raise exception 'Invalid answers'; end if;
+        for r in select m #>> '{}' as code from jsonb_array_elements(p_answers->'notice') m loop
+          if not exists (select 1 from public.categories c where c.code = r.code and c.topic = 'safety') then
+            raise exception 'Invalid category for this topic';
+          end if;
+        end loop;
+        v_score := (p_answers->>'feeling')::int;
+        v_category := p_answers->'notice'->>0;
+        v_clean := jsonb_build_object('feeling', v_score, 'notice', p_answers->'notice');
+      else
+        -- older app versions: problems {"lighting": 2, "crossing": 4}, each rated 1 (very unpleasant) .. 5 (very pleasant)
+        if coalesce(jsonb_typeof(p_answers->'problems'), '') <> 'object' then raise exception 'Invalid answers'; end if;
+        select count(*) into n_prob from jsonb_object_keys(p_answers->'problems');
+        if n_prob not between 1 and 8 then raise exception 'Invalid answers'; end if;
+        for r in select key, value from jsonb_each(p_answers->'problems') loop
+          if not exists (select 1 from public.categories c where c.code = r.key and c.topic = 'safety') then
+            raise exception 'Invalid category for this topic';
+          end if;
+          if jsonb_typeof(r.value) <> 'number' or (r.value::text) !~ '^[1-5]$' then raise exception 'Invalid rating'; end if;
+        end loop;
+        select avg((value #>> '{}')::numeric) into v_avg from jsonb_each(p_answers->'problems');
+        v_score := case when v_avg < 2.5 then 1 when v_avg < 3.5 then 2 else 3 end;
+        select key into v_category from jsonb_each(p_answers->'problems') order by (value #>> '{}')::int, key limit 1;
+        v_clean := jsonb_build_object('problems', p_answers->'problems');
+      end if;
       v_feeling := case v_score when 1 then 'unsafe' when 2 then 'hard' else 'good' end;
-      v_clean := jsonb_build_object('problems', p_answers->'problems');
       if p_answers ? 'modes' and jsonb_typeof(p_answers->'modes') <> 'null' then
         if jsonb_typeof(p_answers->'modes') <> 'array' or jsonb_array_length(p_answers->'modes') > 6
            or exists (select 1 from jsonb_array_elements(p_answers->'modes') m
@@ -388,6 +407,131 @@ create table if not exists private.obstacles (
 create index if not exists obstacles_gix on private.obstacles using gist (geom);
 create index if not exists obstacles_session on private.obstacles (session_id, created_at);
 
+-- Spots (obstacles): the only emojis people may send. Same list as src/emoji-allow.js. Stored WITHOUT the variation selector U+FE0F,
+-- and the function removes it from what it receives, so '☀' and '☀️' both match.
+create table if not exists private.allowed_emoji (emoji text primary key);
+alter table private.allowed_emoji enable row level security;   -- no policy: only the function (security definer) and the dashboard read it
+-- BEGIN emoji allow-list (generated by tools/gen-emoji-allow.mjs, 921 emojis)
+insert into private.allowed_emoji (emoji) values
+  ('🚧'), ('🕳'), ('🚗'), ('🛴'), ('🚲'), ('🗑'), ('🌳'), ('💧'),
+  ('🧊'), ('🪨'), ('🏗'), ('📦'), ('🪧'), ('⛔'), ('⚠'), ('🧱'),
+  ('🐵'), ('🐒'), ('🦍'), ('🦧'), ('🐶'), ('🐕'), ('🦮'), ('🐕‍🦺'),
+  ('🐩'), ('🐺'), ('🦊'), ('🦝'), ('🐱'), ('🐈'), ('🐈‍⬛'), ('🦁'),
+  ('🐯'), ('🐅'), ('🐆'), ('🐴'), ('🫎'), ('🫏'), ('🐎'), ('🦄'),
+  ('🦓'), ('🦌'), ('🦬'), ('🐮'), ('🐂'), ('🐃'), ('🐄'), ('🐷'),
+  ('🐖'), ('🐗'), ('🐽'), ('🐏'), ('🐑'), ('🐐'), ('🐪'), ('🐫'),
+  ('🦙'), ('🦒'), ('🐘'), ('🦣'), ('🦏'), ('🦛'), ('🐭'), ('🐁'),
+  ('🐀'), ('🐹'), ('🐰'), ('🐇'), ('🐿'), ('🦫'), ('🦔'), ('🦇'),
+  ('🐻'), ('🐻‍❄'), ('🐨'), ('🐼'), ('🦥'), ('🦦'), ('🦨'), ('🦘'),
+  ('🦡'), ('🐾'), ('🦃'), ('🐔'), ('🐓'), ('🐣'), ('🐤'), ('🐥'),
+  ('🐦'), ('🐧'), ('🕊'), ('🦅'), ('🦆'), ('🦢'), ('🦉'), ('🦤'),
+  ('🪶'), ('🦩'), ('🦚'), ('🦜'), ('🪽'), ('🐦‍⬛'), ('🪿'), ('🐸'),
+  ('🐊'), ('🐢'), ('🦎'), ('🐍'), ('🐲'), ('🐉'), ('🦕'), ('🦖'),
+  ('🐳'), ('🐋'), ('🐬'), ('🦭'), ('🐟'), ('🐠'), ('🐡'), ('🦈'),
+  ('🐙'), ('🐚'), ('🪸'), ('🪼'), ('🦀'), ('🦞'), ('🦐'), ('🦑'),
+  ('🦪'), ('🐌'), ('🦋'), ('🐛'), ('🐜'), ('🐝'), ('🪲'), ('🐞'),
+  ('🦗'), ('🪳'), ('🕷'), ('🕸'), ('🦂'), ('🦟'), ('🪰'), ('🪱'),
+  ('🦠'), ('💐'), ('🌸'), ('💮'), ('🪷'), ('🏵'), ('🌹'), ('🥀'),
+  ('🌺'), ('🌻'), ('🌼'), ('🌷'), ('🪻'), ('🌱'), ('🪴'), ('🌲'),
+  ('🌴'), ('🌵'), ('🌾'), ('🌿'), ('☘'), ('🍀'), ('🍁'), ('🍂'),
+  ('🍃'), ('🪹'), ('🪺'), ('🍄'), ('🍇'), ('🍈'), ('🍉'), ('🍊'),
+  ('🍋'), ('🍍'), ('🥭'), ('🍎'), ('🍏'), ('🍐'), ('🍒'), ('🍓'),
+  ('🫐'), ('🥝'), ('🍅'), ('🫒'), ('🥥'), ('🥑'), ('🥔'), ('🥕'),
+  ('🌽'), ('🫑'), ('🥬'), ('🥦'), ('🧄'), ('🧅'), ('🥜'), ('🫘'),
+  ('🌰'), ('🫚'), ('🫛'), ('🍞'), ('🥐'), ('🥖'), ('🫓'), ('🥨'),
+  ('🥯'), ('🥞'), ('🧇'), ('🧀'), ('🍖'), ('🍗'), ('🥩'), ('🥓'),
+  ('🍔'), ('🍟'), ('🍕'), ('🥪'), ('🌯'), ('🫔'), ('🥙'), ('🧆'),
+  ('🥚'), ('🍳'), ('🥘'), ('🍲'), ('🫕'), ('🥣'), ('🥗'), ('🍿'),
+  ('🧈'), ('🧂'), ('🥫'), ('🍱'), ('🍘'), ('🍙'), ('🍚'), ('🍛'),
+  ('🍜'), ('🍝'), ('🍠'), ('🍢'), ('🍣'), ('🍤'), ('🍥'), ('🥮'),
+  ('🍡'), ('🥟'), ('🥠'), ('🥡'), ('🍦'), ('🍧'), ('🍨'), ('🍩'),
+  ('🍪'), ('🎂'), ('🍰'), ('🧁'), ('🥧'), ('🍫'), ('🍬'), ('🍭'),
+  ('🍮'), ('🍯'), ('🍼'), ('🥛'), ('☕'), ('🫖'), ('🍵'), ('🫗'),
+  ('🥤'), ('🧋'), ('🧃'), ('🧉'), ('🥢'), ('🍽'), ('🍴'), ('🥄'),
+  ('🫙'), ('🏺'), ('🌍'), ('🌎'), ('🌏'), ('🌐'), ('🗺'), ('🗾'),
+  ('🧭'), ('🏔'), ('⛰'), ('🌋'), ('🗻'), ('🏕'), ('🏖'), ('🏜'),
+  ('🏝'), ('🏞'), ('🏟'), ('🏛'), ('🪵'), ('🛖'), ('🏘'), ('🏚'),
+  ('🏠'), ('🏡'), ('🏢'), ('🏣'), ('🏤'), ('🏥'), ('🏦'), ('🏨'),
+  ('🏪'), ('🏫'), ('🏬'), ('🏭'), ('🏯'), ('🏰'), ('🗼'), ('🗽'),
+  ('⛲'), ('⛺'), ('🌁'), ('🌃'), ('🏙'), ('🌄'), ('🌅'), ('🌆'),
+  ('🌇'), ('🌉'), ('♨'), ('🎠'), ('🛝'), ('🎡'), ('🎢'), ('💈'),
+  ('🎪'), ('🚂'), ('🚃'), ('🚄'), ('🚅'), ('🚆'), ('🚇'), ('🚈'),
+  ('🚉'), ('🚊'), ('🚝'), ('🚞'), ('🚋'), ('🚌'), ('🚍'), ('🚎'),
+  ('🚐'), ('🚑'), ('🚒'), ('🚓'), ('🚔'), ('🚕'), ('🚖'), ('🚘'),
+  ('🚙'), ('🛻'), ('🚚'), ('🚛'), ('🚜'), ('🏎'), ('🏍'), ('🛵'),
+  ('🦽'), ('🦼'), ('🛺'), ('🛹'), ('🛼'), ('🚏'), ('🛣'), ('🛤'),
+  ('🛢'), ('⛽'), ('🛞'), ('🚨'), ('🚥'), ('🚦'), ('🛑'), ('⚓'),
+  ('🛟'), ('⛵'), ('🛶'), ('🚤'), ('🛳'), ('⛴'), ('🛥'), ('🚢'),
+  ('✈'), ('🛩'), ('🛫'), ('🛬'), ('🪂'), ('💺'), ('🚁'), ('🚟'),
+  ('🚠'), ('🚡'), ('🛰'), ('🚀'), ('🛸'), ('🛎'), ('🧳'), ('⌛'),
+  ('⏳'), ('⌚'), ('⏰'), ('⏱'), ('⏲'), ('🕰'), ('🕛'), ('🕧'),
+  ('🕐'), ('🕜'), ('🕑'), ('🕝'), ('🕒'), ('🕞'), ('🕓'), ('🕟'),
+  ('🕔'), ('🕠'), ('🕕'), ('🕡'), ('🕖'), ('🕢'), ('🕗'), ('🕣'),
+  ('🕘'), ('🕤'), ('🕙'), ('🕥'), ('🕚'), ('🕦'), ('🌑'), ('🌒'),
+  ('🌓'), ('🌔'), ('🌕'), ('🌖'), ('🌗'), ('🌘'), ('🌙'), ('🌚'),
+  ('🌛'), ('🌜'), ('🌡'), ('☀'), ('🌝'), ('🌞'), ('🪐'), ('⭐'),
+  ('🌟'), ('🌠'), ('🌌'), ('☁'), ('⛅'), ('⛈'), ('🌤'), ('🌥'),
+  ('🌦'), ('🌧'), ('🌨'), ('🌩'), ('🌪'), ('🌫'), ('🌬'), ('🌀'),
+  ('🌈'), ('🌂'), ('☂'), ('☔'), ('⛱'), ('⚡'), ('❄'), ('☃'),
+  ('⛄'), ('☄'), ('🔥'), ('🌊'), ('🎃'), ('🎄'), ('🎆'), ('🎇'),
+  ('✨'), ('🎈'), ('🎉'), ('🎊'), ('🎋'), ('🎍'), ('🎎'), ('🎏'),
+  ('🎐'), ('🎑'), ('🎀'), ('🎁'), ('🎗'), ('🎟'), ('🎫'), ('🏆'),
+  ('🏅'), ('🥇'), ('🥈'), ('🥉'), ('⚽'), ('⚾'), ('🥎'), ('🏀'),
+  ('🏐'), ('🏈'), ('🏉'), ('🎾'), ('🥏'), ('🎳'), ('🏏'), ('🏑'),
+  ('🏒'), ('🥍'), ('🏓'), ('🏸'), ('🥊'), ('🥋'), ('🥅'), ('⛳'),
+  ('⛸'), ('🎣'), ('🤿'), ('🎽'), ('🎿'), ('🛷'), ('🥌'), ('🎯'),
+  ('🪀'), ('🪁'), ('🎱'), ('🪄'), ('🎮'), ('🕹'), ('🎲'), ('🧩'),
+  ('🧸'), ('🪅'), ('🪩'), ('🪆'), ('♠'), ('♥'), ('♦'), ('♣'),
+  ('♟'), ('🃏'), ('🀄'), ('🎴'), ('🎭'), ('🖼'), ('🎨'), ('🧵'),
+  ('🪡'), ('🧶'), ('🪢'), ('👓'), ('🕶'), ('🥽'), ('🥼'), ('🦺'),
+  ('👔'), ('👕'), ('👖'), ('🧣'), ('🧤'), ('🧥'), ('🧦'), ('👗'),
+  ('👘'), ('🥻'), ('🩳'), ('👚'), ('🪭'), ('👛'), ('👜'), ('👝'),
+  ('🛍'), ('🎒'), ('🩴'), ('👞'), ('👟'), ('🥾'), ('🥿'), ('👠'),
+  ('👡'), ('🩰'), ('👢'), ('🪮'), ('👑'), ('👒'), ('🎩'), ('🎓'),
+  ('🧢'), ('⛑'), ('💄'), ('💍'), ('💎'), ('🔇'), ('🔈'), ('🔉'),
+  ('🔊'), ('📢'), ('📣'), ('📯'), ('🔔'), ('🔕'), ('🎼'), ('🎵'),
+  ('🎶'), ('🎙'), ('🎚'), ('🎛'), ('🎤'), ('🎧'), ('📻'), ('🎷'),
+  ('🎺'), ('🪗'), ('🎸'), ('🎹'), ('🎻'), ('🪕'), ('🥁'), ('🪘'),
+  ('🪇'), ('🪈'), ('📱'), ('📲'), ('☎'), ('📞'), ('📟'), ('📠'),
+  ('🔋'), ('🪫'), ('🔌'), ('💻'), ('🖥'), ('🖨'), ('⌨'), ('🖱'),
+  ('🖲'), ('💽'), ('💾'), ('💿'), ('📀'), ('🧮'), ('🎥'), ('🎞'),
+  ('📽'), ('🎬'), ('📺'), ('📷'), ('📸'), ('📹'), ('📼'), ('🔍'),
+  ('🔎'), ('🕯'), ('💡'), ('🔦'), ('🏮'), ('📔'), ('📕'), ('📖'),
+  ('📗'), ('📘'), ('📙'), ('📚'), ('📓'), ('📒'), ('📃'), ('📜'),
+  ('📄'), ('📰'), ('🗞'), ('📑'), ('🔖'), ('🏷'), ('✉'), ('📧'),
+  ('📨'), ('📩'), ('📤'), ('📥'), ('📫'), ('📪'), ('📬'), ('📭'),
+  ('📮'), ('🗳'), ('✏'), ('✒'), ('🖋'), ('🖊'), ('🖌'), ('🖍'),
+  ('📝'), ('💼'), ('📁'), ('📂'), ('🗂'), ('📅'), ('📆'), ('🗒'),
+  ('🗓'), ('📇'), ('📈'), ('📉'), ('📊'), ('📋'), ('📌'), ('📍'),
+  ('📎'), ('🖇'), ('📏'), ('📐'), ('✂'), ('🗃'), ('🗄'), ('🔒'),
+  ('🔓'), ('🔏'), ('🔐'), ('🔑'), ('🗝'), ('🔨'), ('⛏'), ('⚒'),
+  ('🛠'), ('🪃'), ('🔧'), ('🪛'), ('🔩'), ('⚙'), ('🗜'), ('⚖'),
+  ('🦯'), ('🔗'), ('🪝'), ('🧰'), ('🧲'), ('🪜'), ('⚗'), ('🧪'),
+  ('🧫'), ('🧬'), ('🔬'), ('🔭'), ('📡'), ('🚪'), ('🛗'), ('🪞'),
+  ('🪟'), ('🛏'), ('🛋'), ('🪑'), ('🚽'), ('🪠'), ('🚿'), ('🛁'),
+  ('🪤'), ('🧴'), ('🧷'), ('🧹'), ('🧺'), ('🧻'), ('🪣'), ('🧼'),
+  ('🫧'), ('🪥'), ('🧽'), ('🧯'), ('🛒'), ('🗿'), ('🪪'), ('🏧'),
+  ('🚮'), ('🚰'), ('♿'), ('🚹'), ('🚺'), ('🚻'), ('🚼'), ('🚾'),
+  ('🛂'), ('🛃'), ('🛄'), ('🛅'), ('🚸'), ('🚫'), ('🚳'), ('🚭'),
+  ('🚯'), ('🚱'), ('🚷'), ('📵'), ('☢'), ('☣'), ('⬆'), ('↗'),
+  ('➡'), ('↘'), ('⬇'), ('↙'), ('⬅'), ('↖'), ('↕'), ('↔'),
+  ('↩'), ('↪'), ('⤴'), ('⤵'), ('🔃'), ('🔄'), ('🔙'), ('🔚'),
+  ('🔛'), ('🔜'), ('🔝'), ('🔀'), ('🔁'), ('🔂'), ('▶'), ('⏩'),
+  ('⏭'), ('⏯'), ('◀'), ('⏪'), ('⏮'), ('🔼'), ('⏫'), ('🔽'),
+  ('⏬'), ('⏸'), ('⏹'), ('⏺'), ('⏏'), ('🎦'), ('🔅'), ('🔆'),
+  ('📶'), ('🛜'), ('📳'), ('📴'), ('✖'), ('➕'), ('➖'), ('➗'),
+  ('🟰'), ('♾'), ('‼'), ('⁉'), ('❓'), ('❔'), ('❕'), ('❗'),
+  ('〰'), ('⚕'), ('♻'), ('⚜'), ('🔱'), ('📛'), ('🔰'), ('⭕'),
+  ('✅'), ('☑'), ('✔'), ('❌'), ('❎'), ('➰'), ('➿'), ('〽'),
+  ('✳'), ('✴'), ('❇'), ('©'), ('®'), ('™'), ('🅿'), ('🔴'),
+  ('🟠'), ('🟡'), ('🟢'), ('🔵'), ('🟣'), ('🟤'), ('⚫'), ('⚪'),
+  ('🟥'), ('🟧'), ('🟨'), ('🟩'), ('🟦'), ('🟪'), ('🟫'), ('⬛'),
+  ('⬜'), ('◼'), ('◻'), ('◾'), ('◽'), ('▪'), ('▫'), ('🔶'),
+  ('🔷'), ('🔸'), ('🔹'), ('🔺'), ('🔻'), ('💠'), ('🔘'), ('🔳'),
+  ('🔲')
+on conflict (emoji) do nothing;
+-- END emoji allow-list
+
 -- turns "here now / remembered + date + time of day or exact time" into the moment it happened (same rules as submit_feedback)
 create or replace function private.resolve_when(p_source text, p_date date, p_tod text, p_time time, out occ timestamptz, out tod text)
 language plpgsql stable
@@ -448,8 +592,9 @@ begin
   if p_lat is null or p_lon is null or p_lat not between -90 and 90 or p_lon not between -180 and 180 then raise exception 'Invalid location'; end if;
   if p_source is null or p_source not in ('here_now', 'remembered') then raise exception 'Invalid report type'; end if;
   if p_age_group is null or p_age_group not in ('under_18','18_25','26_plus') then raise exception 'Invalid answers'; end if;
-  -- one emoji: short, no letters, digits, spaces or markup, and not plain ASCII
-  if p_emoji is null or char_length(p_emoji) not between 1 and 12 or p_emoji ~ '[[:alnum:][:space:]<>&"'']' or p_emoji ~ '^[\u0001-\u007f]*$' then
+  -- one emoji from the allow-list (private.allowed_emoji); the variation selector U+FE0F is ignored when comparing
+  if p_emoji is null or char_length(p_emoji) not between 1 and 12 or p_emoji ~ '[[:space:]<>&"'']' or p_emoji ~ '^[\u0001-\u007f]*$'
+     or not exists (select 1 from private.allowed_emoji a where a.emoji = replace(p_emoji, chr(65039), '')) then
     raise exception 'Invalid emoji';
   end if;
   if p_consent_version is null or char_length(p_consent_version) > 20 then raise exception 'Consent required'; end if;

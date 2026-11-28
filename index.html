@@ -28,18 +28,20 @@
       <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
       <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+      <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M6 18a6 6 0 0 1 12 0M3 18h18M12 3v6M9.500 5.500 12 3l2.500 2.500"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></symbol>
+      <symbol id="i-sunset" viewBox="0 0 24 24"><path d="M6 18a6 6 0 0 1 12 0M3 18h18M12 9V3M9.500 6.500 12 9l2.500-2.500"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.500 14.500A8 8 0 1 1 9.500 4.500a6.500 6.500 0 0 0 10 10Z"/><path d="M18 3v4M16 5h4"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2Z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></symbol>
       <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
       <symbol id="f-sad" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M16 34c3-4.5 13-4.5 16 0"/><circle fill="currentColor" stroke="none" cx="17" cy="22" r="2"/><circle fill="currentColor" stroke="none" cx="31" cy="22" r="2"/></symbol>
-      <symbol id="f-vgood" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M14.5 28h19c0 6.5-4.2 10-9.5 10s-9.5-3.500-9.500-10z"/><circle fill="currentColor" stroke="none" cx="17" cy="20" r="2"/><circle fill="currentColor" stroke="none" cx="31" cy="20" r="2"/></symbol>
       <symbol id="f-calm" viewBox="0 0 48 48"><circle cx="24" cy="17" r="6"/><path d="M12 39c0-7.5 5.4-12 12-12s12 4.5 12 12"/></symbol>
       <symbol id="f-busy" viewBox="0 0 48 48"><circle cx="17" cy="18" r="5"/><path d="M7 39c0-6.5 4.4-10.5 10-10.5S27 32.5 27 39"/><circle cx="33" cy="18" r="5"/><path d="M27 30c1.6-1.2 3.4-1.5 6-1.5 5.6 0 9 4 9 10.5"/></symbol>
       <symbol id="f-crowded" viewBox="0 0 48 48"><circle cx="24" cy="15" r="5"/><path d="M14 38c0-6.5 4.5-10.5 10-10.5s10 4 10 10.5"/><circle cx="9" cy="21" r="4"/><path d="M3 38c0-5 2.5-8.5 6-8.5"/><circle cx="39" cy="21" r="4"/><path d="M45 38c0-5-2.5-8.5-6-8.5"/></symbol>
-      <symbol id="f-unsafe" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M12 15l9 3M36 15l-9 3"/><path d="M16 35c3-5 13-5 16 0"/><circle fill="currentColor" stroke="none" cx="17" cy="23" r="2"/><circle fill="currentColor" stroke="none" cx="31" cy="23" r="2"/></symbol>
-      <symbol id="f-hard" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M16 34c3-2.5 5 2.5 8 0s5-2.5 8 0"/><circle fill="currentColor" stroke="none" cx="17" cy="21" r="2"/><circle fill="currentColor" stroke="none" cx="31" cy="21" r="2"/></symbol>
+      <symbol id="f-neutral" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M16.500 32h15"/><circle fill="currentColor" stroke="none" cx="17" cy="21" r="2"/><circle fill="currentColor" stroke="none" cx="31" cy="21" r="2"/></symbol>
       <symbol id="f-good" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M16 29c3 6 13 6 16 0"/><circle fill="currentColor" stroke="none" cx="17" cy="21" r="2"/><circle fill="currentColor" stroke="none" cx="31" cy="21" r="2"/></symbol>
     </defs>
   </svg>
@@ -77,7 +79,7 @@
     <div class="seg topic" id="topic" role="group" data-i18n-aria="topic.label">
       <button type="button" data-topic="safety" aria-pressed="true" data-i18n="topic.safety">Sécurité</button>
       <button type="button" data-topic="crowd" aria-pressed="false" data-i18n="topic.crowd">Affluence</button>
-      <button type="button" data-topic="obstacle" aria-pressed="false" data-i18n="topic.obstacle">Obstacles</button>
+      <button type="button" data-topic="obstacle" aria-pressed="false" data-i18n="topic.obstacle">Repères</button>
     </div>
     <button id="btn-3d" class="round" type="button" aria-pressed="false" data-i18n-aria="btn.3d.label"><svg class="ic" aria-hidden="true"><use href="#i-cube"/></svg></button>
     <button id="btn-layers" class="round" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="layers-pop" data-i18n-aria="btn.layers.label"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></button>
@@ -124,7 +126,7 @@
       <section class="lgp-sec" aria-labelledby="lgp-h1">
         <h3 id="lgp-h1" data-i18n="legend.circles"></h3>
         <div id="lgp-dots" class="lgp-dots"><span><i class="dot bad"></i><span id="lgp-bad"></span></span><span><i class="dot warn"></i><span id="lgp-warn"></span></span><span><i class="dot good"></i><span id="lgp-good"></span></span></div>
-        <p id="lgp-obs" class="lgp-obs" hidden><span class="lgp-emoji" aria-hidden="true">🚧 🕳️ 🚲</span><span data-i18n="legend.obs.text"></span></p>
+        <p id="lgp-obs" class="lgp-obs" hidden><span class="lgp-emoji" aria-hidden="true">🌳 ☕ 🚲</span><span data-i18n="legend.obs.text"></span></p>
         <p id="lgp-note" class="lgp-note" data-i18n="legend.circles.short"></p>
       </section>
       <section class="lgp-sec" aria-labelledby="lgp-h2">
@@ -210,7 +212,7 @@
           <div class="segmented two">
             <label><input type="radio" name="topic" value="safety"><span data-i18n="topic.safety">Sécurité</span></label>
             <label><input type="radio" name="topic" value="crowd"><span data-i18n="topic.crowd">Affluence</span></label>
-            <label><input type="radio" name="topic" value="obstacle"><span data-i18n="topic.obstacle">Obstacles</span></label>
+            <label><input type="radio" name="topic" value="obstacle"><span data-i18n="topic.obstacle">Repères</span></label>
           </div>
         </fieldset>
 
@@ -230,11 +232,11 @@
 
           <p class="sub" data-i18n="when.time">Moment de la journée</p>
           <div class="chips" id="tods">
-            <label><input type="radio" name="tod" value="morning"><span data-i18n="tod.morning">Matin</span></label>
-            <label><input type="radio" name="tod" value="afternoon"><span data-i18n="tod.afternoon">Après-midi</span></label>
-            <label><input type="radio" name="tod" value="evening"><span data-i18n="tod.evening">Soir</span></label>
-            <label><input type="radio" name="tod" value="night"><span data-i18n="tod.night">Nuit</span></label>
-            <label><input type="radio" name="tod" value="exact"><span data-i18n="tod.exact">Heure précise</span></label>
+            <label><input type="radio" name="tod" value="morning"><span><svg class="ic" aria-hidden="true"><use href="#i-sunrise"/></svg><b class="t" data-i18n="tod.morning">Matin</b></span></label>
+            <label><input type="radio" name="tod" value="afternoon"><span><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg><b class="t" data-i18n="tod.afternoon">Après-midi</b></span></label>
+            <label><input type="radio" name="tod" value="evening"><span><svg class="ic" aria-hidden="true"><use href="#i-sunset"/></svg><b class="t" data-i18n="tod.evening">Soir</b></span></label>
+            <label><input type="radio" name="tod" value="night"><span><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg><b class="t" data-i18n="tod.night">Nuit</b></span></label>
+            <label><input type="radio" name="tod" value="exact"><span><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><b class="t" data-i18n="tod.exact">Heure précise</b></span></label>
           </div>
           <p class="muted hint" id="tod-hint" data-i18n="when.hint"></p>
 
@@ -251,15 +253,20 @@
 
         <!-- ===== Safety questions ===== -->
         <div id="safety-fields" class="qblock">
-          <fieldset id="problems-field">
-            <legend><span data-i18n="safety.prob.q">Quels problèmes rencontres-tu ici ?</span> <em aria-hidden="true">*</em></legend>
-            <p class="muted hint" data-i18n="multi.hint">Plusieurs réponses possibles</p>
-            <div class="chips" id="cats"></div>
+          <fieldset id="feeling-field">
+            <legend><span id="lg-feeling" data-i18n="feel.q">Comment te sens-tu ici ?</span> <em aria-hidden="true">*</em></legend>
+            <div class="s3" role="radiogroup" aria-labelledby="lg-feeling">
+              <label class="s3-stop c-bad"><svg class="face" aria-hidden="true"><use href="#f-sad"/></svg><span class="s3-seg"></span><input type="radio" name="feeling" value="1"><b data-i18n="legend.unsafe">Désagréable</b></label>
+              <label class="s3-stop c-warn"><svg class="face" aria-hidden="true"><use href="#f-neutral"/></svg><span class="s3-seg"></span><input type="radio" name="feeling" value="2"><b data-i18n="legend.hard">Neutre</b></label>
+              <label class="s3-stop c-good"><svg class="face" aria-hidden="true"><use href="#f-good"/></svg><span class="s3-seg"></span><input type="radio" name="feeling" value="3"><b data-i18n="legend.good">Agréable</b></label>
+              <span class="s3-thumb" aria-hidden="true"></span>
+            </div>
           </fieldset>
 
-          <fieldset id="ratings-field" hidden>
-            <legend><span data-i18n="rate.legend">Évalue chaque problème</span> <em aria-hidden="true">*</em></legend>
-            <div id="ratings"></div>
+          <fieldset id="problems-field">
+            <legend><span data-i18n="safety.prob.q">Qu’est-ce que tu remarques ici ?</span> <em aria-hidden="true">*</em></legend>
+            <p class="muted hint" data-i18n="multi.hint">Plusieurs réponses possibles</p>
+            <div class="chips" id="cats"></div>
           </fieldset>
 
           <fieldset id="modes-field">
@@ -281,24 +288,22 @@
           <fieldset>
             <legend><span id="q-count" data-i18n="crowd.count.q.now"></span> <em aria-hidden="true">*</em></legend>
             <p class="muted hint" data-i18n="crowd.count.hint"></p>
-            <div class="chips counts">
-              <label><input type="radio" name="count" value="5"><span>5</span></label>
-              <label><input type="radio" name="count" value="20"><span>20</span></label>
-              <label><input type="radio" name="count" value="50"><span>50</span></label>
-              <label><input type="radio" name="count" value="100"><span>100</span></label>
-              <label><input type="radio" name="count" value="150"><span>150+</span></label>
+            <div class="s3" role="radiogroup" aria-labelledby="q-count">
+              <label class="s3-stop c-good"><svg class="face" aria-hidden="true"><use href="#f-calm"/></svg><span class="s3-seg"></span><input type="radio" name="count" value="5"><b data-i18n="crowd.opt.quiet">Calme</b><small data-i18n="crowd.opt.quiet.h"></small></label>
+              <label class="s3-stop c-warn"><svg class="face" aria-hidden="true"><use href="#f-busy"/></svg><span class="s3-seg"></span><input type="radio" name="count" value="50"><b data-i18n="crowd.opt.moderate">Modéré</b><small data-i18n="crowd.opt.moderate.h"></small></label>
+              <label class="s3-stop c-bad"><svg class="face" aria-hidden="true"><use href="#f-crowded"/></svg><span class="s3-seg"></span><input type="radio" name="count" value="150"><b data-i18n="crowd.opt.busy">Très fréquenté</b><small data-i18n="crowd.opt.busy.h"></small></label>
+              <span class="s3-thumb" aria-hidden="true"></span>
             </div>
-            <div class="scale"><span data-i18n="crowd.count.low"></span><span data-i18n="crowd.count.high"></span></div>
           </fieldset>
 
 
           <fieldset>
             <legend data-i18n="crowd.peak.q"></legend>
             <div class="chips">
-              <label><input type="radio" name="peak" value="morning"><span data-i18n="tod.morning">Matin</span></label>
-              <label><input type="radio" name="peak" value="afternoon"><span data-i18n="tod.afternoon">Après-midi</span></label>
-              <label><input type="radio" name="peak" value="evening"><span data-i18n="tod.evening">Soir</span></label>
-              <label><input type="radio" name="peak" value="night"><span data-i18n="tod.night">Nuit</span></label>
+              <label><input type="radio" name="peak" value="morning"><b class="t" data-i18n="tod.morning">Matin</b></span></label>
+              <label><input type="radio" name="peak" value="afternoon"><b class="t" data-i18n="tod.afternoon">Après-midi</b></span></label>
+              <label><input type="radio" name="peak" value="evening"><b class="t" data-i18n="tod.evening">Soir</b></span></label>
+              <label><input type="radio" name="peak" value="night"><b class="t" data-i18n="tod.night">Nuit</b></span></label>
             </div>
           </fieldset>
 
@@ -307,12 +312,10 @@
         <!-- ===== Obstacle: pick an emoji ===== -->
         <div id="obstacle-fields" class="qblock" hidden>
           <fieldset id="emoji-field">
-            <legend><span data-i18n="obs.q">Quel obstacle y a-t-il ici ?</span> <em aria-hidden="true">*</em></legend>
+            <legend><span data-i18n="obs.q">Qu’est-ce qu’il y a ici ?</span> <em aria-hidden="true">*</em></legend>
             <p class="muted hint" data-i18n="obs.hint"></p>
             <div class="emojis" id="emojis"></div>
-            <label class="field" id="emoji-custom-wrap" for="emoji-custom" hidden><span data-i18n="obs.custom.q"></span>
-              <input type="text" id="emoji-custom" maxlength="16" autocomplete="off" inputmode="text" data-i18n-ph="obs.custom.ph" />
-            </label>
+            <div class="emo-pick" id="emojis-more" hidden></div>
           </fieldset>
         </div>
 

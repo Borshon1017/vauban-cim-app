@@ -1,12 +1,12 @@
 # Vauban GO
 
-A phone-first web app where people mark places in the Vauban-Esquermes neighbourhood of Lille and say how they feel there: safe or not, crowded or calm. We built it as a student project at JUNIA for NextGenMobility, a research project on how young people get around the city.
+A phone-first web app where people mark places in the Vauban-Esquermes neighbourhood of Lille and say how they feel there: how pleasant it is, how busy, and what spots they notice. We built it as a student project at JUNIA for NextGenMobility, a research project on how young people get around the city.
 
 Reports go into a private PostGIS database. The public map never shows a single report, only 50 m squares where at least one person said something, shown from the first report. The team can switch on a daily reset (`map_today_only = 1`) so the map only shows reports sent today (Paris time). It is off by default. Nothing is ever deleted: reports stay stored for the researchers. Researchers see the raw data, everyone else sees the grouped picture.
 
 The map itself is drawn with MapLibre on top of the city's own GIS data (buildings with heights, trees, street lamps, crossings, traffic lights, benches, bus stops), with a 3D view.
 
-There's also an experimental assistant you can switch on in Settings. You ask it things like "where do people feel unsafe? Is there a street lamp nearby?" and it answers from the same public data, then highlights the places on the map. It's an LLM agent that runs on Groq's free tier (`openai/gpt-oss-120b`) by default, or on any OpenAI-compatible provider such as Mistral or Cerebras through environment variables, with tool calling over the map data and retrieval (RAG) over the project texts and approved comments. It passes all 18 questions of its evaluation suite, including attempts to pull private data out of it.
+There's also an experimental assistant you can switch on in Settings. You ask it things like "which places do people find unpleasant? Is there a street lamp nearby?" and it answers from the same public data, then highlights the places on the map. It's an LLM agent that runs on Groq's free tier (`openai/gpt-oss-120b`) by default, or on any OpenAI-compatible provider such as Mistral or Cerebras through environment variables, with tool calling over the map data and retrieval (RAG) over the project texts and approved comments. It passes all 18 questions of its evaluation suite, including attempts to pull private data out of it.
 
 ```
 phone ── HTTPS ──> Netlify (this app) ──> Supabase (PostgreSQL + PostGIS, anonymous sign-in)
@@ -20,7 +20,13 @@ Stack: vanilla JS + Vite, MapLibre GL, Supabase (Postgres, PostGIS, row-level se
 
 You can report a place two ways. "I am here now" uses your GPS and the server stamps the time. "I remember a place" lets you drop the pin from anywhere, then asks when it happened (a date and a part of the day). The database keeps both the time it happened (`occurred_at`) and the time it was sent (`created_at`), plus where the report came from (`here_now` or `remembered`).
 
-There are two topics, safety and crowding, each with its own short set of questions. The app is in French by default with an English switch; all the text is in `src/i18n.js`.
+There are three topics: Safety (how the place feels: Unpleasant, Neutral, Pleasant, then the items you notice), Crowd (Quiet, Moderate, Very busy) and Spots (an emoji picked from a generated list of about 1,050 safe emojis, `src/emoji-allow.js`, mirrored in `supabase/13_emoji_allow_all.sql`). Each has its own short set of questions. The app is in French by default with an English switch; all the text is in `src/i18n.js`.
+
+## Note for researchers (2026-11-28)
+
+From this version the Safety questionnaire asks how pleasant each item feels (1 very unpleasant to 5 very pleasant) instead of how safe the person feels. The scoring is unchanged (average below 2.5 is score 1, below 3.5 is 2, else 3) and the codes in the database are the same, so old and new answers sit in the same columns. The Crowd question now has 3 levels (Quiet, Moderate, Very busy) stored as 5, 50 and 150 people; older reports may hold 20 or 100. The consent text changed too (`consent_version` v5). To tell old and new answers apart, filter on `consent_version` (v4 and earlier are the old wording) or on `created_at`. Spots (obstacles) are now called Spots and only accept emojis from a fixed list; stored ones are untouched.
+
+2026-11-28 (later): the Safety answers are now one direct feeling (`answers.feeling`, 1 unpleasant, 2 neutral, 3 pleasant, which is the score) plus the list of noticed items (`answers.notice`; the first one becomes the category). The per-item ratings are gone from the form, and the server still accepts the old `answers.problems` shape. The middle Crowd level is renamed Moderate (it was Lively), still stored as 50. The three levels now show the people within about 20 m: fewer than 10 (stored 5), 10 to 50 (stored 50), more than 50 (stored 150). The Spots allow-list grew from 56 to about 1,050 emojis, generated by `tools/gen-emoji-allow.mjs` from the Unicode `emoji-test.txt` (people, hand gestures, flags, religious, sexual, violent, drug, alcohol, money, gambling and death symbols are left out). Run `supabase/12_feeling_slider.sql` and `supabase/13_emoji_allow_all.sql` after 11.
 
 ## Privacy
 
@@ -51,6 +57,8 @@ update private.settings set value = 1   where key = 'map_today_only'; -- daily r
 3. In the SQL editor, run these in order:
    - `supabase/01_schema.sql` (safe to re-run; it upgrades an older install without losing data)
    - `supabase/02_study_area.sql` (an approximate boundary, swap in the official one when you have it)
+   - `supabase/11_neutral_spots.sql` (if your database is older than this version: neutral item labels and the emoji allow-list for Spots)
+   - `supabase/12_feeling_slider.sql` then `supabase/13_emoji_allow_all.sql` (the new Safety answers and the full Spots emoji list; run them after 11)
    - `supabase/03_demo_data.sql` if you want fake reports to look at. Remove them later with `delete from private.feedback where is_demo;`
 4. Copy the project URL and the anon (publishable) key from Project Settings → API. Never put the service_role key in this app.
 
