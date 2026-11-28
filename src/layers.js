@@ -212,6 +212,19 @@ function widenRoads(map, lat = 50.636) {
 }
 
 // ---- add everything to the map. Returns controls for the Settings screen.
+// 3D buildings coloured by their use (BD TOPO "usage", field `u`). Soft colours so the report circles stay readable;
+// the flat 2D map keeps its grey buildings. Keep in sync with BLDG_USES (legend in the info dialog).
+export const BLDG_USES = [
+  ['Résidentiel', '#f0d2b0'],               // housing: warm sand
+  ['Commercial et services', '#b7d0ec'],    // shops and services: soft blue
+  ['Industriel', '#c8bfdd'],                // industry: lavender grey
+  ['Religieux', '#e6c983'],                 // churches: sandstone
+  ['Sportif', '#bcdcb0'],                   // sports: soft green
+  ['Annexe', '#d8dce1'],                    // sheds, garages: pale grey
+];
+const BLDG_OTHER = '#e4ddd2';               // "Indifférencié" (use not known): light stone
+const BLDG_USE_COLOR = ['match', ['get', 'u'], ...BLDG_USES.flat(), BLDG_OTHER];
+
 export async function addVaubanLayers(map) {
   const C = { bldg: '#d3dae2', bldgLine: '#aab5c2', bldg3d: '#dfe4ea', trees: ['#5fae6b', '#7bbf5a', '#a4c94f', '#c3d35a', '#3f8f58', '#8aa83c', '#d6d86a', '#4f9d63'], leaves: ['rgba(70,140,60,.42)', 'rgba(190,200,70,.5)'], casing: '#ffffff', mk1: '#111418', mk2: '#9aa3ad', red: '#d62828', yellow: '#f2b705', green: '#1e9e48', orange: '#f07b00', pole: '#4b5560' };
   widenRoads(map);
@@ -228,7 +241,7 @@ export async function addVaubanLayers(map) {
     if (map.getLayer('building-3d')) map.setLayoutProperty('building-3d', 'visibility', 'none');   // the base map's own relief buildings never show: the 3D view is only for Vauban (outside stays flat)
     add({ id: 'bldg-flat', type: 'fill', source: 'buildings', paint: { 'fill-color': C.bldg, 'fill-outline-color': C.bldgLine } });
     add({ id: 'bldg-3d', type: 'fill-extrusion', source: 'buildings', layout: { visibility: 'none' },
-      paint: { 'fill-extrusion-color': C.bldg3d, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.94, 'fill-extrusion-vertical-gradient': true } });
+      paint: { 'fill-extrusion-color': BLDG_USE_COLOR, 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.94, 'fill-extrusion-vertical-gradient': true } });
   }
   if (src('trees', data.trees)) {
     src('trunks', timed('trunks', () => trunks3d(data.trees)));
