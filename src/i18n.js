@@ -39,7 +39,6 @@ export const T = {
     'pick.now.far': "Le repère est loin de ta position. Passage en mode « Je me souviens d’un endroit » : on te demandera quand c’était.",
     'pick.outside': "Ce lieu est hors du quartier Vauban (la zone entourée). Place le repère à l’intérieur.",
     'pick.retry': "Réessayer",
-    'pick.switch': 'Changer de mode',
     'pick.next': 'Suivant',
     'pick.cancel': 'Annuler',
 
@@ -431,7 +430,6 @@ export const T = {
     'pick.now.far': 'The pin is far from your location. Switching to “I remember a place”: we will ask when it happened.',
     'pick.outside': "That place is outside the Vauban district (the outlined area). Move the pin inside it.",
     'pick.retry': "Try again",
-    'pick.switch': 'Change mode',
     'pick.next': 'Next',
     'pick.cancel': 'Cancel',
 

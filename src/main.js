@@ -637,12 +637,6 @@ function checkPin() {
 }
 map.on('move', checkPin);
 
-// glow while a finger or pen holds the button (style.css: #btn-report.held); a short tap still goes through to onclick
-{
-  const b = $('btn-report'), hold = (on) => b.classList.toggle('held', on);
-  b.addEventListener('pointerdown', () => hold(true));
-  ['pointerup', 'pointercancel', 'pointerleave', 'blur'].forEach((ev) => b.addEventListener(ev, () => hold(false)));
-}
 $('btn-report').onclick = () => {
   if (!consentOk) { openDialog($('consent')); return; }
   setPhase('mode');
@@ -651,7 +645,6 @@ $('mode-cancel').onclick = () => setPhase('idle');
 $('mode-now').onclick = () => { if (!locked()) startPick('now'); };
 $('mode-later').onclick = () => { if (!locked()) startPick('later'); };
 $('btn-pick-cancel').onclick = () => setPhase('idle');
-$('btn-pick-switch').onclick = () => startPick(reportMode === 'now' ? 'later' : 'now');
 $('btn-gps').onclick = () => locate();
 
 function startPick(mode) {

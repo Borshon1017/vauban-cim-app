@@ -799,24 +799,62 @@ body[data-phase]:not([data-phase="idle"]) .local-badge{visibility:hidden}
 .byo-link{font-weight:650;font-size:14.5px}
 .cf-actions{display:grid;gap:8px}
 
-/* ---------- Siri-like glow on the report button ----------
+/* ---------- Frosted glass + Siri glow shared by Report (#btn-report), Next (#btn-pick-ok) and Send (#btn-send) ----------
    One rotating conic gradient behind the pill (transform only, runs on the compositor, no filter or shadow animation).
-   It is hidden and paused at rest, so it costs nothing. It fades in (200 ms) and turns only while the pointer is on the
-   button (devices with hover), while a finger holds it (class .held, set in main.js), or on keyboard focus.
-   The button clips it to a thin rim; a static white layer covers the middle so the text stays readable. */
-#btn-report{position:relative;overflow:hidden;isolation:isolate;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 6px 22px -4px rgba(120,100,255,.35),0 2px 14px -2px rgba(255,120,170,.25),var(--shadow-1)}
-#btn-report::before{content:"";position:absolute;z-index:-2;left:50%;top:50%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;pointer-events:none;
-  background:conic-gradient(#4f8bff,#a35bff,#ff5fa8,#ffa24a,#4f8bff,#a35bff,#ff5fa8,#ffa24a,#4f8bff);
-  opacity:0;transition:opacity .2s ease;
-  animation:glow-spin 7s linear infinite paused}
-#btn-report::after{content:"";position:absolute;z-index:-1;inset:3px;border-radius:999px;background:rgba(255,255,255,.93);pointer-events:none}
+   The button clips it to a 2.5px rim; ::after provides a translucent frosted glass face so the label stays readable. */
 @keyframes glow-spin{to{transform:rotate(360deg)}}
-#btn-report:active::before,#btn-report:focus-visible::before,#btn-report.held::before{opacity:.9;animation-play-state:running;will-change:transform}
-@media (hover:hover){#btn-report:hover::before{opacity:.9;animation-play-state:running;will-change:transform}}
-/* off during the report flow, the tour, any dialog and when the button is disabled */
-body[data-phase]:not([data-phase="idle"]) #btn-report::before,body.tour-open #btn-report::before,body:has(.modal:not([hidden])) #btn-report::before,#btn-report:disabled::before{opacity:0!important;animation-play-state:paused!important;will-change:auto}
-@media (prefers-reduced-motion:reduce){
-  #btn-report::before{animation:none!important;transform:rotate(30deg);transition:none}
+:root{--in-oklch: ;}
+@supports (background:conic-gradient(from 0deg in oklch,white,black)){
+  :root{--in-oklch:in oklch;}
+}
+.siri-glass{
+  position:relative;overflow:hidden;isolation:isolate;
+  border:0;border-radius:999px;background:transparent;color:var(--ink);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 6px 22px -4px rgba(120,100,255,.38),0 2px 14px -2px rgba(255,120,170,.28),var(--shadow-1);
+  transition:transform 150ms ease-out,box-shadow 180ms ease-out,opacity 150ms ease;
+}
+.siri-glass::before{
+  content:"";position:absolute;z-index:-2;left:50%;top:50%;
+  width:620px;height:620px;margin:-310px 0 0 -310px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 0deg var(--in-oklch),#4f8bff,#a35bff,#ff5fa8,#ffa24a,#4f8bff,#a35bff,#ff5fa8,#ffa24a,#4f8bff);
+  opacity:.9;transform:rotate(30deg);transition:opacity .2s ease;
+}
+.siri-glass::after{
+  content:"";position:absolute;z-index:-1;inset:2.5px;border-radius:999px;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.42) 50%,rgba(255,255,255,.62)),rgba(255,255,255,.74);
+  -webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.35);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .siri-glass::after{background:rgba(255,255,255,.93)}
+}
+@media (prefers-reduced-motion:no-preference){
+  body[data-phase="idle"]:not(.tour-open):not(:has(.modal:not([hidden]))) #btn-report:not(:disabled)::before,
+  body[data-phase="pick"]:not(.tour-open):not(:has(.modal:not([hidden]))) #btn-pick-ok:not(:disabled)::before,
+  body[data-phase="form"]:not(.tour-open):not(:has(.modal:not([hidden]))) #btn-send:not(:disabled)::before{
+    animation:glow-spin 5.5s linear infinite;will-change:transform;
+  }
+}
+@media (hover:hover){
+  .siri-glass:hover:not(:disabled){
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 8px 28px -3px rgba(120,100,255,.52),0 4px 18px -2px rgba(255,120,170,.38),var(--shadow-2);
+  }
+  .siri-glass:hover:not(:disabled)::before{opacity:1}
+}
+.siri-glass:active:not(:disabled){
+  transform:scale(.97);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 4px 16px -3px rgba(120,100,255,.45),0 2px 12px -2px rgba(255,120,170,.32),var(--shadow-1);
+}
+.siri-glass:focus-visible{outline:3px solid var(--cobalt);outline-offset:3px}
+.siri-glass:disabled{
+  opacity:.72;color:var(--ink-2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),var(--shadow-1);
+}
+.siri-glass:disabled::before{opacity:0}
+.siri-glass:disabled::after{inset:1px;background:var(--glass)}
+@media (forced-colors:active){
+  .siri-glass{border:2px solid ButtonText;background:ButtonFace;color:ButtonText}
+  .siri-glass::before,.siri-glass::after{display:none}
 }
 
 /* topic buttons + 3D + layers must fit on one row from 360 px wide */
