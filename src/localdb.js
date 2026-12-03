@@ -304,7 +304,18 @@ export function createLocalDb({ store, demoUrl } = {}) {
       properties: { emoji: g.emoji, reports: g.reports, last_at: new Date(g.last).toISOString() } })) };
   }
 
-  const FUNCS = { submit_feedback: submitFeedback, submit_obstacle: submitObstacle, get_hotspots: (a) => getHotspots(a.p_topic, a.p_today), get_obstacles: (a) => getObstacles(a.p_today) };
+  // blocked areas are set by the admin on the server; locally there are none. In dev only, a test can inject some:
+  // localStorage 'dev-blocked' = JSON [[ [lng,lat], ... ], ...] (one ring per area).
+  function blockedAreas() {
+    if (!import.meta.env.DEV) return [];
+    try {
+      const rings = JSON.parse(localStorage.getItem('dev-blocked') || '[]');
+      return rings.map((ring, i) => ({ id: i + 1, polygon: { type: 'Polygon', coordinates: [ring] } }));
+    } catch { return []; }
+  }
+
+  const FUNCS = { submit_feedback: submitFeedback, submit_obstacle: submitObstacle, get_hotspots: (a) => getHotspots(a.p_topic, a.p_today), get_obstacles: (a) => getObstacles(a.p_today),
+    get_blocked_areas: () => blockedAreas() };
   // same shape as supabase.rpc(): resolves { data, error } and never rejects
   async function rpc(name, args = {}) {
     await ready;

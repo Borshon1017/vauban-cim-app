@@ -576,6 +576,38 @@ async function rpcMap(name, args = {}) {
   if (!noTodayParam) { noTodayParam = true; console.warn('The database has no p_today parameter yet (run supabase/09_today_param.sql). "Today only" is ignored.'); }   // two loads can fail together: warn once
   return curDb().rpc(name, args);
 }
+// Blocked areas (set by the admin, invisible to visitors): kept in memory only, never drawn. The server refuses reports there too (trigger),
+// this just saves the visitor a form. A database that has not run supabase/14_admin.sql has no get_blocked_areas: no areas, warn once.
+let blockedRings = [];
+let noBlockedFn = false;
+function ringHas(ring, lng, lat) {                  // ray casting, same as inVauban
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+const inBlocked = (lng, lat) => blockedRings.some((r) => ringHas(r, lng, lat));   // holes do not matter
+async function loadBlocked() {
+  const seq = srcSeq;
+  let rings = [];
+  try {
+    const { data, error } = await curDb().rpc('get_blocked_areas');
+    if (error) {
+      if (missingFn(error)) { if (!noBlockedFn) { noBlockedFn = true; console.warn('The database has no get_blocked_areas yet (run supabase/14_admin.sql). No blocked areas.'); } }
+      else console.warn('get_blocked_areas failed:', error.message);
+    } else {
+      for (const a of Array.isArray(data) ? data : []) {
+        const g = a && a.polygon;
+        if (!g) continue;
+        if (g.type === 'Polygon' && g.coordinates[0]) rings.push(g.coordinates[0]);
+        else if (g.type === 'MultiPolygon') for (const p of g.coordinates) if (p[0]) rings.push(p[0]);
+      }
+    }
+  } catch (e) { console.warn('get_blocked_areas failed:', e && e.message); rings = []; }
+  if (seq === srcSeq) blockedRings = rings;
+}
 const spotsFC = async () => { const { data, error } = await rpcMap('get_obstacles'); return { fc: error ? null : onlyInVauban(data), error }; };
 async function hotFC(asked) {
   let { data, error } = await rpcMap('get_hotspots', { p_topic: asked });
@@ -922,6 +954,7 @@ $('btn-pick-ok').onclick = async () => {
   if (phase !== 'pick') return;
   const c = map.getCenter();
   if (!inBox(c.lng, c.lat)) { setPickHelp('pick.outside'); return; }
+  if (inBlocked(c.lng, c.lat) || (reportMode === 'now' && fix && inBlocked(fix.lng, fix.lat))) { toast(t('blocked.here')); return; }
   if (reportMode === 'now') {
     if (!fix) { setPickHelp(fixState === 'outside' ? 'pick.now.outside' : 'pick.now.fail'); return; }
     const d = metres(fix, { lat: c.lat, lng: c.lng });
@@ -955,6 +988,7 @@ function removeTempPin() { if (tempPin) { tempPin.marker.remove(); tempPin = nul
 function tapReport(ll) {
   if (phase !== 'idle') return;
   if (!inVauban(ll.lng, ll.lat)) { removeTempPin(); toast(t('tap.outside')); return; }
+  if (inBlocked(ll.lng, ll.lat)) { removeTempPin(); toast(t('blocked.here')); return; }
   if (tempPin) { tempPin.lng = ll.lng; tempPin.lat = ll.lat; tempPin.marker.setLngLat([ll.lng, ll.lat]); }
   else tempPin = { lng: ll.lng, lat: ll.lat, marker: new maplibregl.Marker({ element: pinElement(), anchor: 'bottom' }).setLngLat([ll.lng, ll.lat]).addTo(map) };
   renderTempPin();
@@ -975,6 +1009,7 @@ function reportHere(lng, lat) {
   if (phase !== 'idle') return;
   if (!consentOk) { openDialog($('consent')); return; }
   if (!inVauban(lng, lat)) { toast(t('tap.outside')); return; }
+  if (inBlocked(lng, lat)) { removeTempPin(); toast(t('blocked.here')); return; }
   // "my location" is on with a position inside Vauban and the tapped place is where the person is: same as "I am here now"
   let nowFix = null;
   if (LOC.on && LOC.fix && LOC.kind === 'in' && LOC.last) {
@@ -988,6 +1023,7 @@ function reportFromLocation() {
   if (!consentOk) { openDialog($('consent')); return; }
   const { lng, lat, acc } = LOC.last, p = snapInside(lng, lat, acc);
   if (!p) { toast(t('tap.outside')); return; }
+  if (inBlocked(p.lng, p.lat) || inBlocked(lng, lat)) { toast(t('blocked.here')); return; }
   openFormAt({ lng: p.lng, lat: p.lat }, { lng: p.lng, lat: p.lat, acc: p.snapped ? Math.max(acc, 30) : acc });
 }
 
@@ -1083,6 +1119,7 @@ $('sheet').addEventListener('click', (e) => { if (locked()) { e.preventDefault()
 function errorKey(m = '') {
   return /NOBACKEND/.test(m) ? 'err.nobackend' : /^AUTH$/.test(m) ? 'err.auth'
     : /outside the Vauban/i.test(m) ? 'err.outside'
+    : /blocked area/i.test(m) ? 'err.blocked'
     : /Too many/i.test(m) ? 'err.toomany'
     : /Not signed in|permission denied|JWT/i.test(m) ? 'err.session'
     : /in the future/i.test(m) ? 'err.future'
@@ -1195,7 +1232,7 @@ function renderSource() {
 function refreshData() {
   srcSeq++; hideDetail();
   setHot('hot', emptyFC); setHot('hot2', emptyFC);
-  clearObstacles(); areaCount = null; renderCount(); loadHotspots();
+  clearObstacles(); areaCount = null; renderCount(); loadHotspots(); loadBlocked();
 }
 const settings = initSettings({ $, t, store, getLang: () => lang, getTodayOnly: todayOnly, setTodayOnly, isLocked: () => !configured, getUseLocal: () => useLocal, getLocalDb,
   setUseLocal: (on) => { useLocal = on || !configured; store.set('source', useLocal ? 'local' : 'remote'); authReady = null; renderSource(); loadCategories(); refreshData(); },
@@ -1222,5 +1259,6 @@ document.body.dataset.topic = topic;
 applyStatic(); renderSource(); renderFormTopic(false); initSliders(); renderLegend(); renderPickHelp(); renderInfoVersion(); setCtrlLabels(); buildTimeSelects();
 setPhase('idle');
 loadCategories();
+loadBlocked();
 if (!consentOk) { $('consent').hidden = false; } else tour.offer();
 if (!configured) console.info('No Supabase keys: the app uses the local database.');
