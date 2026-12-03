@@ -11,3 +11,16 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "geolocation=(self)"
+
+# The admin view lives inside the app now (type /adminview in the search box). Old admin URLs go home.
+[[redirects]]
+  from = "/admin.html"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/admin"
+  to = "/"
+  status = 301
+  force = true

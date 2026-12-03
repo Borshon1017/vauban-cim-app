@@ -83,6 +83,7 @@ export function initSearch({ map, t, getLang, bounds, inArea, maxZoom, canReport
   input.addEventListener('input', () => {
     const q = input.value.trim();
     clear.hidden = !input.value; clearTimeout(timer);
+    if (q.startsWith('/')) { if (ctl) ctl.abort(); close(); setNote(null); return; }   // a command (like /adminview), never sent to the geocoder
     if (q.length < MIN_CHARS) { if (ctl) ctl.abort(); close(); setNote(null); return; }
     timer = setTimeout(() => run(q), DEBOUNCE_MS);
   });
@@ -90,7 +91,14 @@ export function initSearch({ map, t, getLang, bounds, inArea, maxZoom, canReport
     if (e.key === 'Escape') { e.preventDefault(); reset(); }
     else if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); setActive((active + 1) % items.length); }
     else if (e.key === 'ArrowUp' && items.length) { e.preventDefault(); setActive((active - 1 + items.length) % items.length); }
-    else if (e.key === 'Enter') { e.preventDefault(); if (items.length) pick(active >= 0 ? active : 0); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (input.value.trim().toLowerCase() === '/adminview') {   // hidden way in to the admin view, a lazy overlay (the login and the server still decide who is admin)
+        clearTimeout(timer); if (ctl) ctl.abort();
+        input.value = ''; clear.hidden = true; setNote(null); close(); input.blur();
+        import('./admin.js').then((m) => m.openAdmin()).catch(() => setNote('search.err'));
+      } else if (items.length) pick(active >= 0 ? active : 0);
+    }
   });
   clear.addEventListener('click', () => { reset(); input.focus(); });
   document.addEventListener('pointerdown', (e) => { if (!box.contains(e.target)) { close(); setNote(null); } });
