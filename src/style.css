@@ -68,7 +68,7 @@ h2,h3{font-family:var(--f-display);font-weight:650;letter-spacing:-.01em;margin:
 /* pin shown while placing a report: the tip sits on the centre of the map */
 #crosshair{position:fixed;left:50%;top:50%;z-index:4;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
 #crosshair svg{display:block;animation:drop .35s cubic-bezier(.2,1.2,.4,1) both}
-#crosshair .pulse{position:absolute;left:50%;bottom:-4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--cobalt);opacity:.35;animation:pulse 1.8s ease-out infinite}
+#crosshair .pulse{position:absolute;left:50%;bottom:-4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--tc);opacity:.35;animation:pulse 1.8s ease-out infinite}
 @keyframes drop{from{transform:translateY(-14px) scale(.9);opacity:0}to{transform:none;opacity:1}}
 @keyframes pulse{0%{transform:scale(1);opacity:.4}100%{transform:scale(5);opacity:0}}
 
@@ -400,7 +400,7 @@ fieldset.invalid legend{color:var(--bad)}
 .maplibregl-ctrl-group{border-radius:22px!important}
 .maplibregl-ctrl-group button+button{border-top:1px solid var(--line)!important}
 .maplibregl-ctrl-attrib{background:var(--glass)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:12px}
-#crosshair .pulse{background:var(--cobalt)}
+#crosshair .pulse{background:var(--tc)}
 
 /* long forms need calmer glass: more opaque, and nothing from the map showing through the controls */
 :root{--glass-sheet:rgba(255,255,255,.96)}
@@ -964,3 +964,64 @@ button#legend{font:inherit;font-size:13px;font-weight:600;color:var(--ink);text-
 #tods label span{gap:7px;padding:0 14px 0 12px}
 #tods .ic{width:18px;height:18px}
 #tods .t{font-weight:inherit}
+
+/* show my location */
+.locate-group{border-radius:50%!important}
+.ctrl-locate{display:grid;place-items:center;color:var(--ink);border:0;background:transparent;cursor:pointer}
+.ctrl-locate .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.ctrl-locate.active{color:#1a73e8}
+.ctrl-locate.active.free .ic circle:first-child{fill:none}
+.ctrl-locate.active:not(.free) .ic circle:first-child{fill:currentColor}
+.ctrl-locate.searching .ic{animation:loc-search 1.2s ease-in-out infinite}
+@keyframes loc-search{50%{opacity:.35}}
+.me-dot{width:18px;height:18px;pointer-events:none}
+.me-core{position:absolute;inset:0;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4)}
+.me-pulse{position:absolute;inset:0;border-radius:50%;background:#1a73e8;opacity:.4;animation:me-pulse 2s ease-out infinite}
+@keyframes me-pulse{to{transform:scale(3);opacity:0}}
+@media (prefers-reduced-motion:reduce){.me-pulse,.ctrl-locate.searching .ic{animation:none}}
+
+/* ===== "All" topic, tap-to-report pin and the "Report here" bubbles ===== */
+[data-topic="all"]{--tc:#3d4a8a}
+body[data-topic="all"] .obs-marker{width:34px;height:34px;font-size:19px}
+#legend .lg-all{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:12px}
+#legend .lg-all>span{display:inline-flex;align-items:center;gap:3px}
+#legend .lg-all b{font-weight:700;margin-right:2px}
+#legend .lg-all .dot{width:9px;height:9px}
+.lgp-all{display:grid;gap:6px}
+.lgp-all p{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;font-size:12.5px}
+.lgp-all p>b{min-width:64px;font-weight:700}
+.lgp-all p>span{display:inline-flex;align-items:center;gap:5px}
+.lgp-all .lgp-rings{color:var(--ink-2);font-size:12.5px}
+#btn-pick-map{flex:1 1 auto}
+
+.rpt-pin{display:flex;flex-direction:column;align-items:center;line-height:0;filter:drop-shadow(0 3px 5px rgba(0,0,0,.25))}
+.rpt-pin .rpt-svg{display:block;animation:drop .3s cubic-bezier(.2,1.2,.4,1) both}
+.rpt-row{display:flex;align-items:center;margin-bottom:4px;border-radius:999px;background:var(--tc);color:#fff;box-shadow:0 0 0 2px #fff;line-height:1}
+.rpt-bubble{font:700 13px/1 var(--f-body,system-ui);color:#fff;background:var(--tc);border:0;border-radius:999px;padding:0 12px;height:34px;white-space:nowrap;cursor:pointer}
+.rpt-row .rpt-bubble{background:none}
+.rpt-x{display:grid;place-items:center;width:30px;height:34px;padding:0;border:0;background:none;color:#fff;opacity:.85;cursor:pointer}
+.rpt-x .ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.me-dot>.rpt-bubble{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);pointer-events:auto;box-shadow:0 0 0 2px #fff,0 3px 8px rgba(0,0,0,.3)}
+.me-dot.can-report>.rpt-bubble{display:block}
+
+/* welcome screen (step 1), then consent (step 2) */
+#consent[data-step="welcome"] .c-terms{display:none}
+#consent[data-step="terms"] .c-welcome{display:none}
+.c-welcome{text-align:center;padding:6px 4px 2px}
+.c-welcome .c-name{font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:18px 0 14px;color:var(--tc)}
+.c-welcome p{margin:0 auto 12px;max-width:34ch;font-size:16px;line-height:1.45;color:var(--ink-2)}
+.c-welcome .btn{margin-top:14px}
+.c-back{display:inline-flex;align-items:center;gap:2px;padding:8px 6px 8px 0;min-height:40px;text-decoration:none;margin-top:4px}
+.c-back .ic{transform:scaleX(-1)}
+#btn-pick-map{white-space:nowrap}
+
+/* face / people icons in the legend */
+.fic{display:block;width:24px;height:24px;flex:none;margin:-3px -2px}
+#legend .lg-all .fic{width:21px;height:21px;margin:-3px -3px}
+.lgp-dots .fic,.lgp-all .fic{width:26px;height:26px;margin:-3px -2px}
+
+/* place-the-pin bar: a title, the help line under it in grey, a bigger "Next" */
+#pickbar{gap:6px}
+#pickbar #pick-title{padding-right:44px;font-size:22px;line-height:1.2;font-weight:750}
+#pickbar #pick-help{padding-right:0;font-weight:500;font-size:14.5px;color:var(--ink-2);margin-bottom:6px}
+#pickbar .row .btn{min-height:54px;font-size:17px}

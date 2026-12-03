@@ -19,7 +19,7 @@ const STEPS = [
   { id: 'circles', target: null, clear: true },
   { id: '3d',      target: '#btn-3d' },
   { id: 'layers',  target: '#btn-layers' },
-  { id: 'ctrl',    target: ['.maplibregl-ctrl-zoom-in', '.compass-group'], group: true, body: (t) => t(window.matchMedia('(max-width: 700px)').matches ? 'tour.ctrl.d.phone' : 'tour.ctrl.d') },
+  { id: 'ctrl',    target: ['.ctrl-locate', '.maplibregl-ctrl-zoom-in', '.compass-group'], group: true, body: (t) => t(window.matchMedia('(max-width: 700px)').matches ? 'tour.ctrl.d.phone' : 'tour.ctrl.d') },
   { id: 'lang',    target: '#lang' },
   { id: 'chat',    target: '#btn-chat' },
   { id: 'settings', target: '#btn-settings', body: (t) => (window.matchMedia('(max-width: 700px)').matches ? t('tour.settings.d.phone') : t('tour.settings.d')) },
@@ -30,6 +30,7 @@ const STEPS = [
 // the legend words change with the topic: read them from the legend itself
 function legendText(t) {
   const topic = document.body.dataset.topic;
+  if (topic === 'all') return t('tour.legend.all') + '\n' + t('tour.legend.tap');
   if (topic === 'obstacle') return t('tour.legend.obs') + '\n' + t('tour.legend.tap');
   const txt = (id) => (document.getElementById(id)?.textContent || '').trim();
   return t('tour.legend.dots', { bad: txt('lg-bad'), warn: txt('lg-warn'), good: txt('lg-good') }) + '\n' + t('tour.legend.count') + '\n' + t('tour.legend.tap');

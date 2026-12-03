@@ -3,7 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { createClient } from '@supabase/supabase-js';
 import './style.css';
 import { T, DEFAULT_LANG, CATEGORY_FALLBACK } from './i18n.js';
-import { VAUBAN_RING, BBOX, inVauban, snapInside, onlyInVauban } from './vauban.js';
+import { VAUBAN_RING, BBOX, inVauban, nearestEdge, snapInside, onlyInVauban } from './vauban.js';
 import { addVaubanLayers, LAYER_KEYS, LAYER_DEFAULTS, BLDG_USES, BLDG_OTHER } from './layers.js';
 import { initChat } from './chat.js';
 import { initSearch } from './search.js';
@@ -11,6 +11,7 @@ import { initTour } from './tour.js';
 import { cfg } from './config.js';
 import { createLocalDb } from './localdb.js';
 import { initSettings } from './settings.js';
+import { addAllMapImages, addMapImage, iconURL, parseName, ICON_DIAM } from './report-icons.js';
 import { EMOJI_PRESETS, EMOJI_GROUPS, emojiGroupItems, findEmoji, isAllowedEmoji, normEmoji } from './emoji-allow.js';
 
 /* ---------- config ---------- */
@@ -100,7 +101,7 @@ function applyStatic() {
 function setLang(next) {
   if (!T[next] || next === lang) return;
   lang = next; store.set('lang', lang);
-  applyStatic(); renderFormTopic(false); renderLegend(); renderPickHelp(); renderPosNote(); renderDetail(); renderInfoVersion(); setCtrlLabels(); setMsg(msgKey); syncDateField(); buildTimeSelects();
+  applyStatic(); renderFormTopic(false); renderLegend(); renderPickHelp(); renderPosNote(); renderDetail(); renderInfoVersion(); setCtrlLabels(); syncLocBubble(); renderTempPin(); setMsg(msgKey); syncDateField(); buildTimeSelects();
   chat.render(); tour.render(); renderSource(); settings.render();
 }
 document.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => setLang(b.dataset.lang); });
@@ -127,7 +128,8 @@ const FEEL = {                                     // word used for the average 
 // or a French label when we have one, else the generic "Repère" (FR).
 const emojiLabel = (x) => (x.id ? t('obs.' + x.id) : lang === 'fr' ? (x.fr || t('obs.generic')) : x.n);
 const obstacleLabel = (emoji) => { const x = findEmoji(emoji); return x ? emojiLabel(x) : t('obs.custom.label'); };
-const formTopic = () => (document.querySelector('input[name="topic"]:checked') || {}).value || topic;
+const formDefault = () => (topic === 'all' ? 'safety' : topic);          // the form has no "All": it starts on Safety
+const formTopic = () => (document.querySelector('input[name="topic"]:checked') || {}).value || formDefault();
 
 /* ---------- categories (texts come from the database when available) ---------- */
 let cats = CATEGORY_FALLBACK.map(([code, en, fr, tp]) => ({ code, en, fr, topic: tp }));
@@ -249,6 +251,13 @@ const map = new maplibregl.Map({
   attributionControl: false         // one small credits button of our own (below), instead of two
 });
 if (import.meta.env.DEV) window.__map = map;                  // handy in the browser console while developing (not in the live site)
+if (import.meta.env.DEV) {                                    // ?fakeloc in the address bar: pretend to be in Vauban (dev only)
+  import('./dev-fakeloc.js').then(({ installFakeLocation }) => {
+    const fake = installFakeLocation();
+    if (fake) map.on('click', (e) => { if (e.originalEvent.altKey) fake.moveTo(e.lngLat.lat, e.lngLat.lng); });
+  });
+}
+map.on('styleimagemissing', (e) => { if (parseName(e.id)) addMapImage(map, e.id, ICON_RATIO); });   // safety net: icons are drawn again if the style is ever reloaded
 map.addControl(new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }), 'bottom-right');
 const PHONE = window.matchMedia('(max-width: 700px)');         // phones: no rotate buttons, the compass only shows when the map is turned or tilted
 
@@ -292,14 +301,157 @@ class CompassControl {
   onRemove() { this.map.off('rotate', this.sync); this.el.remove(); }
 }
 map.addControl(new CompassControl(), 'bottom-right');
+
+/* ---------- "show my location": one round button above the zoom buttons ---------- */
+// The position stays on this device: it is only drawn on the map. It is never sent anywhere and never stored.
+const LOC = { watch: null, on: false, fix: false, kind: null, centred: false, flying: false, last: null, marker: null };
+const ME_DOT_HTML = '<div class="me-pulse"></div><div class="me-core"></div>';   // MapLibre moves the outer element with transform: the animation lives on the inner ones
+class LocateControl {
+  onAdd() {
+    this.el = document.createElement('div'); this.el.className = 'maplibregl-ctrl maplibregl-ctrl-group locate-group';
+    this.btn = document.createElement('button'); this.btn.type = 'button'; this.btn.className = 'ctrl-locate';
+    this.btn.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg>';
+    this.btn.onclick = () => locClick();
+    this.el.appendChild(this.btn);
+    LOC.btn = this.btn;
+    return this.el;
+  }
+  onRemove() { this.el.remove(); }
+}
+map.addControl(new LocateControl(), 'bottom-right');
+function locSync() {
+  if (!LOC.btn) return;
+  LOC.btn.classList.toggle('searching', LOC.on && !LOC.fix);
+  LOC.btn.classList.toggle('active', LOC.on && LOC.fix);
+  LOC.btn.classList.toggle('free', LOC.on && LOC.fix && !LOC.centred);
+  LOC.btn.setAttribute('aria-pressed', String(LOC.on));
+}
+function fmtDist(m) {
+  if (m < 1000) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
+  const s = (m / 1000).toFixed(1);
+  return `${lang === 'fr' ? s.replace('.', ',') : s} km`;
+}
+function accCircle(lng, lat, r) {
+  const ring = [], kLng = 111320 * Math.cos((lat * Math.PI) / 180);
+  for (let i = 0; i <= 48; i++) { const a = (i / 48) * 2 * Math.PI; ring.push([lng + (r * Math.cos(a)) / kLng, lat + (r * Math.sin(a)) / 111320]); }
+  return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] } };
+}
+function locDraw(lng, lat, acc) {
+  if (!LOC.marker) {
+    const el = document.createElement('div'); el.className = 'me-dot';
+    el.innerHTML = ME_DOT_HTML + `<button type="button" class="rpt-bubble" tabindex="-1">${esc(t('report.here'))}</button>`;   // the "Report here" bubble shows only for a fix inside Vauban
+    el.querySelector('.rpt-bubble').addEventListener('click', (e) => { e.stopPropagation(); reportFromLocation(); });
+    LOC.marker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+  } else LOC.marker.setLngLat([lng, lat]);
+  if (!map.getSource('me-acc')) {
+    if (!map.isStyleLoaded()) {                       // map still loading: draw the circle once it is ready
+      map.once('idle', () => { if (LOC.on && LOC.last) locDraw(LOC.last.lng, LOC.last.lat, acc); });
+      return;
+    }
+    map.addSource('me-acc', { type: 'geojson', data: emptyFC });
+    const before = map.getLayer('hot-icon') ? 'hot-icon' : undefined;
+    map.addLayer({ id: 'me-acc-fill', type: 'fill', source: 'me-acc', paint: { 'fill-color': '#1a73e8', 'fill-opacity': 0.12 } }, before);
+    map.addLayer({ id: 'me-acc-line', type: 'line', source: 'me-acc', paint: { 'line-color': '#1a73e8', 'line-opacity': 0.3, 'line-width': 1 } }, before);
+  }
+  map.getSource('me-acc').setData(accCircle(lng, lat, Math.max(acc || 0, 5)));
+}
+function locStop() {
+  if (LOC.watch != null) { try { navigator.geolocation.clearWatch(LOC.watch); } catch { /* ignore */ } }
+  LOC.watch = null; LOC.on = false; LOC.fix = false; LOC.kind = null; LOC.centred = false; LOC.last = null;
+  if (LOC.marker) { LOC.marker.remove(); LOC.marker = null; }
+  const src = map.getSource('me-acc'); if (src) src.setData(emptyFC);
+  locSync();
+}
+// the small "Report here" bubble above the blue dot: only for a position inside Vauban, and only when nothing else is going on
+function syncLocBubble() {
+  if (!LOC.marker) return;
+  const el = LOC.marker.getElement(), show = LOC.on && LOC.fix && LOC.kind === 'in' && phase === 'idle';
+  el.classList.toggle('can-report', show);
+  const b = el.querySelector('.rpt-bubble'); if (b) { b.tabIndex = show ? 0 : -1; b.textContent = t('report.here'); }
+}
+function locFrame() {                                // bring the person (or, outside Vauban, the person and the district) into view
+  const { lng, lat } = LOC.last;
+  LOC.centred = true; LOC.flying = true; map.once('moveend', () => { LOC.flying = false; });
+  if (LOC.kind === 'in') map.flyTo({ center: [lng, lat], zoom: Math.min(17, MAX_ZOOM), duration: 800 });
+  else map.fitBounds([[Math.min(lng, BBOX.w), Math.min(lat, BBOX.s)], [Math.max(lng, BBOX.e), Math.max(lat, BBOX.n)]],
+    { padding: { top: 190, bottom: 200, left: 60, right: 70 }, maxZoom: 16, duration: 800 });   // bottom: clear of the message and the report button
+  locSync();
+}
+function locUpdate(pos) {
+  if (!LOC.on) return;
+  const { longitude: lng, latitude: lat, accuracy: acc } = pos.coords;
+  const inMap = lng >= MAX_BOUNDS[0][0] && lng <= MAX_BOUNDS[1][0] && lat >= MAX_BOUNDS[0][1] && lat <= MAX_BOUNDS[1][1];
+  const edge = inVauban(lng, lat) ? { d: 0 } : nearestEdge(lng, lat);
+  if (!inMap) { locStop(); toast(t('locate.far', { d: fmtDist(edge.d) })); return; }   // far away: only say so, the map stays on Vauban
+  const kind = edge.d <= Math.min(acc || 0, 100) ? 'in' : 'out';
+  LOC.fix = true; LOC.last = { lng, lat, acc: acc || 0 };
+  locDraw(lng, lat, acc);
+  if (kind !== LOC.kind) {
+    LOC.kind = kind; locFrame();
+    if (kind === 'out') toast(t('locate.out', { d: fmtDist(edge.d) }));
+  } else if (kind === 'in' && LOC.centred && !LOC.flying && phase === 'idle') map.easeTo({ center: [lng, lat], duration: 600 });   // follow
+  locSync(); syncLocBubble();
+}
+function locError(err) {
+  if (!LOC.on) return;
+  if (err && err.code === 1) { locStop(); toast(t('locate.denied')); }
+  else if (!LOC.fix) { locStop(); toast(t('locate.fail')); }       // once we have a position, a late timeout is ignored
+}
+function locClick() {
+  if (LOC.on && LOC.fix && !LOC.centred) { locFrame(); return; }   // panned away: bring me back and follow again
+  if (LOC.on) { locStop(); return; }                               // searching or centred: turn off
+  if (!navigator.geolocation || !window.isSecureContext) { toast(t('locate.https')); return; }
+  LOC.on = true; locSync();
+  try {
+    LOC.watch = navigator.geolocation.watchPosition(locUpdate, locError, { enableHighAccuracy: true, timeout: 12000, maximumAge: 2000 });
+  } catch { locStop(); toast(t('locate.fail')); }
+}
+map.on('dragstart', () => { if (LOC.on && LOC.centred) { LOC.centred = false; locSync(); } });   // the person moved the map: stop following
 function setCtrlLabels() {
   const set = (sel, key) => { const el = document.querySelector(sel); if (el) { el.setAttribute('aria-label', t(key)); el.title = t(key); } };
   set('.maplibregl-ctrl-zoom-in', 'zoom.in'); set('.maplibregl-ctrl-zoom-out', 'zoom.out');
-  set('.ctrl-compass', 'compass'); set('.ctrl-rot-left', 'rotate.left'); set('.ctrl-rot-right', 'rotate.right'); set('.credits-btn', 'attrib.toggle');
+  set('.ctrl-compass', 'compass'); set('.ctrl-locate', 'locate'); set('.ctrl-rot-left', 'rotate.left'); set('.ctrl-rot-right', 'rotate.right'); set('.credits-btn', 'attrib.toggle');
   map.getCanvas().setAttribute('aria-label', t('map.label'));
 }
 
+let swallowTap = 0;                                 // time of a tap that closed the legend or layers popover: it must not drop a report pin
 const emptyFC = { type: 'FeatureCollection', features: [] };
+/* report icons (face = safety, people = crowd): symbol layers per source, with a number badge on the lower edge.
+   In the "All" topic the icons are smaller and Safety sits left of Crowd. */
+const HOT_ON = ['boolean', ['feature-state', 'on'], false];
+const HOT_CLASS = ['step', ['to-number', ['get', 'avg_score'], 2], 'bad', 1.67, 'warn', 2.34, 'good'];   // same limits as the detail card
+const HOT_LAYERS = ['hot-icon', 'hot2-icon'];
+const ALL_SHIFT = 17, ALL_SCALE = 0.75;               // pixels each icon moves away from the square centre, and its size factor
+const ICON_RATIO = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1)));
+const DIAM = [[3, 40], [15, 52], [60, 72]];            // icon diameter in pixels at zoom 16 for 3 / 15 / 60 reports
+const ZOOM_K = [[13, 0.42], [14, 0.6], [16, 1]];                   // smaller icons when zoomed out, so they pile up less
+const BADGE_ZOOM = 15, GROW = 1.18;                    // number badges show from this zoom; the hovered or selected icon is 18% bigger
+// an expression over reports (and zoom) built from a function of the diameter in pixels
+function hotScaled(k, fn, arr) {
+  const per = (z) => ['interpolate', ['linear'], ['get', 'reports'], ...DIAM.flatMap(([n, d]) => [n, arr ? ['literal', fn(d * k * z)] : fn(d * k * z)])];
+  return ['interpolate', ['linear'], ['zoom'], ...ZOOM_K.flatMap(([zz, z]) => [zz, per(z)])];
+}
+const iconSize = (k, grow) => hotScaled(k, (d) => (d * grow) / ICON_DIAM);
+const badgeShift = (k, grow, isz, em) => hotScaled(k, (d) => [0, (d * grow * 0.5) / (isz * em)], true);   // the badge sits on the lower edge of the circle
+const badgeText = (all, on) => (all ? 11.5 : 13) * (on ? 1.1 : 1);
+function styleHot() {
+  if (!map.getLayer('hot-icon') || !map.getLayer('hot2-icon')) return;
+  const all = topic === 'all', k = all ? ALL_SCALE : 1;
+  for (const [pre, dx] of [['hot', -ALL_SHIFT], ['hot2', ALL_SHIFT]]) {
+    const tr = all ? [dx, 0] : [0, 0];
+    for (const on of [false, true]) {
+      const g = on ? GROW : 1, sfx = on ? '-on' : '', ts = badgeText(all, on), isz = on ? 1.1 : 1;
+      map.setLayoutProperty(`${pre}-icon${sfx}`, 'icon-size', iconSize(k, g));
+      map.setPaintProperty(`${pre}-icon${sfx}`, 'icon-translate', tr);
+      map.setLayoutProperty(`${pre}-badge${sfx}`, 'icon-size', isz);
+      map.setLayoutProperty(`${pre}-badge${sfx}`, 'icon-offset', badgeShift(k, g, isz, 1));
+      map.setLayoutProperty(`${pre}-badge${sfx}`, 'text-size', ts);
+      map.setLayoutProperty(`${pre}-badge${sfx}`, 'text-offset', badgeShift(k, g, 1, ts));
+      map.setPaintProperty(`${pre}-badge${sfx}`, 'icon-translate', tr);
+      map.setPaintProperty(`${pre}-badge${sfx}`, 'text-translate', tr);
+    }
+  }
+}
 const maskColor = () => getComputedStyle(document.documentElement).getPropertyValue('--mask').trim() || '#dfe5ea';
 function refreshMask() { if (map.getLayer('outside-mask')) map.setPaintProperty('outside-mask', 'fill-color', maskColor()); }
 map.on('load', () => {
@@ -313,36 +465,50 @@ map.on('load', () => {
   map.addLayer({ id: 'area-line', type: 'line', source: 'area',
     paint: { 'line-color': '#3d4a8a', 'line-width': 2, 'line-opacity': 0.55 } });
 
-  map.addSource('hot', { type: 'geojson', data: emptyFC, generateId: true });
-  const ON = ['boolean', ['feature-state', 'on'], false], GROW = ['case', ON, 1.18, 1];   // hovered or selected circle: about 18% bigger
-  const scoreColor = ['interpolate', ['linear'], ['get', 'avg_score'], 1, '#ff453a', 2, '#ffd60a', 3, '#30d158'];
-  map.addLayer({ id: 'hot-halo', type: 'circle', source: 'hot',
-    paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'reports'], 3, ['*', 24, GROW], 15, ['*', 38, GROW], 60, ['*', 60, GROW]], 'circle-radius-transition': { duration: 150 }, 'circle-color': scoreColor, 'circle-opacity': 0.22, 'circle-blur': 0.7 } });
-  map.addLayer({ id: 'hot-circles', type: 'circle', source: 'hot',
-    paint: {
-      'circle-radius': ['interpolate', ['linear'], ['get', 'reports'], 3, ['*', 12, GROW], 15, ['*', 20, GROW], 60, ['*', 34, GROW]],
-      'circle-radius-transition': { duration: 150 },
-      'circle-color': scoreColor,
-      'circle-opacity': 0.95, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3
-    } });
-  map.addLayer({ id: 'hot-count', type: 'symbol', source: 'hot',
-    layout: { 'text-field': ['to-string', ['get', 'reports']], 'text-size': 13, 'text-font': ['Noto Sans Bold'], 'text-allow-overlap': true },
-    paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(0,0,0,.45)', 'text-halo-width': 1, 'text-opacity': ['case', ON, 0, 1], 'text-opacity-transition': { duration: 150 } } });
-  // layout properties cannot follow feature-state, so the bigger number is a second label that fades in while the circle is on
-  map.addLayer({ id: 'hot-count-on', type: 'symbol', source: 'hot',
-    layout: { 'text-field': ['to-string', ['get', 'reports']], 'text-size': 15.5, 'text-font': ['Noto Sans Bold'], 'text-allow-overlap': true },
-    paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(0,0,0,.45)', 'text-halo-width': 1, 'text-opacity': ['case', ON, 1, 0], 'text-opacity-transition': { duration: 150 } } });
+  // two sources: 'hot' (Safety, or the one topic shown) and 'hot2' (Crowd, only in the "All" topic, drawn beside the Safety circles)
+  for (const src of ['hot', 'hot2']) map.addSource(src, { type: 'geojson', data: emptyFC, generateId: true });
+  addAllMapImages(map, ICON_RATIO);
+  for (const pre of ['hot', 'hot2']) {
+    for (const on of [false, true]) {
+      const sfx = on ? '-on' : '', op = on ? ['case', HOT_ON, 1, 0] : ['case', HOT_ON, 0, 1];
+      // layout properties cannot follow feature-state, so the bigger icon is a second layer that fades in while the icon is hovered or selected
+      map.addLayer({ id: `${pre}-icon${sfx}`, type: 'symbol', source: pre,
+        layout: { 'icon-image': ['concat', 'rp-', ['get', 't'], '-', HOT_CLASS], 'icon-size': 1, 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 'reports'] },
+        paint: { 'icon-opacity': op, 'icon-opacity-transition': { duration: 150 } } });
+    }
+    for (const on of [false, true]) {
+      const sfx = on ? '-on' : '', op = on ? ['case', HOT_ON, 1, 0] : ['case', HOT_ON, 0, 1];
+      map.addLayer({ id: `${pre}-badge${sfx}`, type: 'symbol', source: pre, minzoom: BADGE_ZOOM,
+        layout: { 'icon-image': ['concat', 'rpb-', HOT_CLASS], 'icon-size': 1, 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+          'text-field': ['to-string', ['get', 'reports']], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true, 'text-ignore-placement': true, 'symbol-sort-key': ['get', 'reports'] },
+        paint: { 'text-color': '#ffffff', 'icon-opacity': op, 'text-opacity': op, 'icon-opacity-transition': { duration: 150 }, 'text-opacity-transition': { duration: 150 } } });
+    }
+  }
+  styleHot();
 
-  // forgiving tap target around each circle
+  // tap on the map (nothing else is open): a circle opens its card, an empty place inside Vauban gets a "Report here" pin
   map.on('click', (e) => {
     if (phase !== 'idle') return;
-    const r = 14, box = [[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]];
-    const hit = map.queryRenderedFeatures(box, { layers: ['hot-circles'] });
-    if (hit.length) { showDetail(hit[0].properties); markHot('sel', hit[0].id); } else hideDetail();
+    if (e.originalEvent && e.originalEvent.target && e.originalEvent.target.closest && e.originalEvent.target.closest('.rpt-pin, .me-dot, .obs-marker')) return;
+    if (document.body.classList.contains('tour-open') || document.querySelector('.modal:not([hidden])')) return;
+    const r = 16, box = [[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]];
+    const layers = HOT_LAYERS.filter((l) => map.getLayer(l));
+    const hit = layers.length ? map.queryRenderedFeatures(box, { layers }) : [];
+    if (hit.length) {                                  // several icons under the finger (All topic): take the one whose centre is nearest
+      const sh = topic === 'all' ? ALL_SHIFT : 0, d2 = (f) => { const p = map.project(f.geometry.coordinates); return (p.x + (f.source === 'hot2' ? sh : -sh) - e.point.x) ** 2 + (p.y - e.point.y) ** 2; };
+      const best = hit.reduce((a, f) => (d2(f) < d2(a) ? f : a));
+      swallowTap = 0; removeTempPin(); showDetail(best.properties); markHot('sel', { src: best.source, id: best.id }); return;
+    }
+    if (performance.now() - swallowTap < 1500) { swallowTap = 0; return; }   // this tap only closed a popover
+    hideDetail();
+    tapReport(e.lngLat);
   });
-  map.on('mouseenter', 'hot-circles', () => { map.getCanvas().style.cursor = 'pointer'; });
-  map.on('mousemove', 'hot-circles', (e) => { if (e.features && e.features.length) markHot('hov', e.features[0].id); });
-  map.on('mouseleave', 'hot-circles', () => { map.getCanvas().style.cursor = ''; markHot('hov', null); });
+  map.on('movestart', () => { swallowTap = 0; });
+  for (const l of HOT_LAYERS) {
+    map.on('mouseenter', l, () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mousemove', l, (e) => { if (e.features && e.features.length) markHot('hov', { src: e.features[0].source, id: e.features[0].id }); });
+    map.on('mouseleave', l, () => { map.getCanvas().style.cursor = ''; markHot('hov', null); });
+  }
   loadHotspots();
   // the team's QGIS data: flat in 2D, 3D with the design rules when the experimental view is on
   addVaubanLayers(map).then((ctl) => { layerCtl = ctl; applyLayers(); }).catch((e) => console.warn('Vauban layers', e));
@@ -351,24 +517,31 @@ map.on('load', () => {
 let areaCount = null;
 function renderCount() {
   const obs = topic === 'obstacle';
+  if (topic === 'all') { $('count').textContent = areaCount === null ? '' : t('count.all', { a: areaCount.a, o: areaCount.o }); return; }
   $('count').textContent = areaCount === null ? '' : areaCount === 0 ? t('count.none')
     : t(areaCount === 1 ? (obs ? 'count.obs.one' : 'count.areas.one') : (obs ? 'count.obs.many' : 'count.areas.many'), { n: areaCount });
 }
+// the little faces / people in the legend pill and popover: same drawing as on the map
+function renderLegendIcons() {
+  const cur = topic === 'crowd' ? 'crowd' : 'safety';
+  document.querySelectorAll('img[data-ic]').forEach((im) => { const [k, c] = im.dataset.ic.split('-'); const src = iconURL(k === 'cur' ? cur : k, c); if (im.getAttribute('src') !== src) im.src = src; });
+}
 function renderLegend() {
-  const obs = topic === 'obstacle';
-  document.querySelector('.lg-dots').hidden = obs; $('lg-hint').hidden = !obs;
-  if (obs) { $('lg-hint').textContent = map.getZoom() >= OBS_ZOOM ? '' : t('legend.zoom'); $('lg-hint').hidden = map.getZoom() >= OBS_ZOOM; }
+  const obs = topic === 'obstacle', all = topic === 'all';
+  document.querySelector('.lg-dots').hidden = obs || all; $('lg-hint').hidden = !obs; $('lg-all').hidden = !all;
+  if (all) { /* the pill shows both scales as dots; the words are in the legend popover */ }
+  else if (obs) { $('lg-hint').textContent = map.getZoom() >= OBS_ZOOM ? '' : t('legend.zoom'); $('lg-hint').hidden = map.getZoom() >= OBS_ZOOM; }
   else {
     const keys = topic === 'crowd' ? ['legend.crowded', 'legend.busy', 'legend.calm'] : ['legend.unsafe', 'legend.hard', 'legend.good'];
     $('lg-bad').textContent = t(keys[0]); $('lg-warn').textContent = t(keys[1]); $('lg-good').textContent = t(keys[2]);
   }
-  renderCount(); renderLegendPop();
+  renderLegendIcons(); renderCount(); renderLegendPop();
 }
 /* ---- obstacles: emoji markers, shown from zoom 16 ---- */
 let obsMarkers = [];
 function clearObstacles() { obsMarkers.forEach((m) => m.remove()); obsMarkers = []; }
 function updateObsZoom() {
-  document.body.classList.toggle('obs-zoom', topic === 'obstacle' && map.getZoom() >= OBS_ZOOM);
+  document.body.classList.toggle('obs-zoom', (topic === 'obstacle' || topic === 'all') && map.getZoom() >= OBS_ZOOM);
   if (topic === 'obstacle') renderLegend();
 }
 map.on('zoom', updateObsZoom);
@@ -402,32 +575,49 @@ async function rpcMap(name, args = {}) {
   if (!noTodayParam) { noTodayParam = true; console.warn('The database has no p_today parameter yet (run supabase/09_today_param.sql). "Today only" is ignored.'); }   // two loads can fail together: warn once
   return curDb().rpc(name, args);
 }
+const spotsFC = async () => { const { data, error } = await rpcMap('get_obstacles'); return { fc: error ? null : onlyInVauban(data), error }; };
+async function hotFC(asked) {
+  let { data, error } = await rpcMap('get_hotspots', { p_topic: asked });
+  if (error && asked === 'safety') ({ data, error } = await rpcMap('get_hotspots'));   // database without topics yet
+  return { fc: error ? null : onlyInVauban(data), error };
+}
+const tagged = (fc, tp) => ({ ...fc, features: fc.features.map((f) => ({ ...f, properties: { ...f.properties, t: tp } })) });   // 't' = the topic of a circle (used by the detail card)
+function setHot(src, fc) { if (map.getSource(src)) map.getSource(src).setData(fc); }
 async function loadObstacles() {
   const seq = srcSeq;
-  const { data, error } = await rpcMap('get_obstacles');
+  const { fc, error } = await spotsFC();
   if (topic !== 'obstacle' || seq !== srcSeq) return;
   if (error) { console.warn('obstacles', error.message); areaCount = null; renderCount(); return; }
-  const fc = onlyInVauban(data);                    // never show anything outside Vauban, whatever the source returns
   drawObstacles(fc); areaCount = fc.features.length; renderCount();
+}
+async function loadAll() {
+  const seq = srcSeq;
+  const [s, c, o] = await Promise.all([hotFC('safety'), hotFC('crowd'), spotsFC()]);
+  if (topic !== 'all' || seq !== srcSeq) return;
+  hotMark.hov = hotMark.sel = null; markHot.prev = [];
+  if (s.fc) setHot('hot', tagged(s.fc, 'safety')); else console.warn('hotspots', s.error.message);
+  if (c.fc) setHot('hot2', tagged(c.fc, 'crowd')); else console.warn('hotspots', c.error.message);
+  if (o.fc) drawObstacles(o.fc); else console.warn('obstacles', o.error.message);
+  areaCount = (s.fc || c.fc || o.fc) ? { a: (s.fc ? s.fc.features.length : 0) + (c.fc ? c.fc.features.length : 0), o: o.fc ? o.fc.features.length : 0 } : null;
+  renderCount();
 }
 async function loadHotspots() {
   if (!map.getSource('hot')) return;
   if (topic === 'obstacle') return loadObstacles();
+  if (topic === 'all') return loadAll();
   const asked = topic, seq = srcSeq;
-  let { data, error } = await rpcMap('get_hotspots', { p_topic: asked });
-  if (error && asked === 'safety') ({ data, error } = await rpcMap('get_hotspots'));   // database without topics yet
+  const { fc, error } = await hotFC(asked);
   if (asked !== topic || seq !== srcSeq) return;                                                               // the person switched topic meanwhile
   if (error) { console.warn('hotspots', error.message); areaCount = null; renderCount(); return; }
-  const fc = onlyInVauban(data);
   hotMark.hov = hotMark.sel = null; markHot.prev = [];      // new data = new ids
-  map.getSource('hot').setData(fc);
+  setHot('hot', tagged(fc, asked));
   areaCount = fc.features.length; renderCount();
 }
 function setTopic(next) {
   if (next === topic) return;
   topic = next; hideDetail(); document.body.dataset.topic = topic;
   document.querySelectorAll('[data-topic]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.topic === topic)));
-  if (map.getSource('hot')) map.getSource('hot').setData(emptyFC);
+  setHot('hot', emptyFC); setHot('hot2', emptyFC); styleHot(); removeTempPin();
   clearObstacles(); updateObsZoom();
   areaCount = null; renderLegend(); loadHotspots();
 }
@@ -447,9 +637,9 @@ function renderDetail() {
       `</div>`;
     d.hidden = false; $('det-close').onclick = hideDetail; return;
   }
-  const f = (avg < 1.67 ? 0 : avg < 2.34 ? 1 : 2), word = FEEL[topic][f];
+  const tp = p.t || topic, f = (avg < 1.67 ? 0 : avg < 2.34 ? 1 : 2), word = FEEL[tp][f];
   let lines;
-  if (topic === 'crowd') {
+  if (tp === 'crowd') {
     lines = `<span>${t('detail.crowd', { f: t('detail.feel.' + word) })}</span>`;
   } else {
     const topicLine = ['good_place', 'crowd_calm'].includes(p.top_category) ? t('detail.topic.none') : t('detail.topic', { c: esc(catName(p.top_category)) });
@@ -470,17 +660,17 @@ function commentsHtml(p) {
   return `<div class="cms"><span class="cms-h">${t('detail.comments')}</span>${list.map((c) => `<q>${esc(c)}</q>`).join('')}</div>`;
 }
 // big circle = hovered (desktop) or selected (its detail card is open): one feature-state change each, no source reload
-const hotMark = { hov: null, sel: null };
-function markHot(kind, id) {
-  if (hotMark[kind] === id) return;
-  hotMark[kind] = id;
-  if (!map.getSource('hot')) return;
-  const on = new Set([hotMark.hov, hotMark.sel]);
-  (markHot.prev || []).forEach((i) => { if (i != null && !on.has(i)) map.setFeatureState({ source: 'hot', id: i }, { on: false }); });
-  on.forEach((i) => { if (i != null) map.setFeatureState({ source: 'hot', id: i }, { on: true }); });
-  markHot.prev = [...on];
+const hotMark = { hov: null, sel: null };                 // each is null or { src, id }
+const hotKey = (r) => (r ? r.src + ':' + r.id : null);
+function markHot(kind, ref) {
+  if (hotKey(hotMark[kind]) === hotKey(ref)) return;
+  hotMark[kind] = ref;
+  const on = [hotMark.hov, hotMark.sel].filter((r) => r && r.id != null), keys = new Set(on.map(hotKey));
+  (markHot.prev || []).forEach((r) => { if (!keys.has(hotKey(r)) && map.getSource(r.src)) map.setFeatureState({ source: r.src, id: r.id }, { on: false }); });
+  on.forEach((r) => { if (map.getSource(r.src)) map.setFeatureState({ source: r.src, id: r.id }, { on: true }); });
+  markHot.prev = on;
 }
-function showDetail(p) { detailProps = p; renderDetail(); }
+function showDetail(p) { removeTempPin(); detailProps = p; renderDetail(); }
 function hideDetail() { markHot('sel', null); obsMarkers.forEach((m) => m.getElement().firstChild.classList.remove('sel')); detailProps = null; $('detail').hidden = true; }
 
 /* 3D view: the cube button next to the topics. Off on every visit; the map opens flat. */
@@ -514,7 +704,7 @@ function openLayers() { hideDetail(); closeLegend(false); layersPop.hidden = fal
 function closeLayers(refocus) { if (layersPop.hidden) return; layersPop.hidden = true; layersBtn.setAttribute('aria-expanded', 'false'); if (refocus) layersBtn.focus({ preventScroll: true }); }
 layersBtn.onclick = () => (layersPop.hidden ? openLayers() : closeLayers(true));
 $('layers-close').onclick = () => closeLayers(true);
-document.addEventListener('pointerdown', (e) => { if (!layersPop.hidden && !layersPop.contains(e.target) && !layersBtn.contains(e.target)) closeLayers(false); }, true);
+document.addEventListener('pointerdown', (e) => { if (!layersPop.hidden && !layersPop.contains(e.target) && !layersBtn.contains(e.target)) { closeLayers(false); swallowTap = performance.now(); } }, true);
 window.addEventListener('resize', () => { if (!layersPop.hidden) placeLayers(); });
 /* map legend: the legend pill opens a compact popover under it (same family as the layers one; only one open at a time) */
 const legendPop = $('legend-pop'), legendBtn = $('legend');
@@ -522,9 +712,13 @@ const USE_KEYS = ['use.home', 'use.shop', 'use.industry', 'use.religious', 'use.
 $('lgp-uses').innerHTML = [...BLDG_USES.map(([, c], i) => [c, USE_KEYS[i]]), [BLDG_OTHER, 'use.other']]
   .map(([c, k]) => `<span class="lgp-item"><span class="lgx-sw use" style="background:${c}" aria-hidden="true"></span><span data-i18n="${k}"></span></span>`).join('');
 function renderLegendPop() {
-  const obs = topic === 'obstacle';
-  $('lgp-dots').hidden = obs; $('lgp-note').hidden = obs; $('lgp-obs').hidden = !obs;
-  if (!obs) { $('lgp-bad').textContent = $('lg-bad').textContent; $('lgp-warn').textContent = $('lg-warn').textContent; $('lgp-good').textContent = $('lg-good').textContent; }
+  const obs = topic === 'obstacle', all = topic === 'all';
+  $('lgp-dots').hidden = obs || all; $('lgp-all').hidden = !all; $('lgp-note').hidden = obs; $('lgp-obs').hidden = !obs;
+  if (all) {
+    [['s', ['legend.unsafe', 'legend.hard', 'legend.good']], ['c', ['legend.crowded', 'legend.busy', 'legend.calm']]].forEach(([k, keys]) => {
+      ['bad', 'warn', 'good'].forEach((w, i) => { $(`lgp-${k}-${w}`).textContent = t(keys[i]); });
+    });
+  } else if (!obs) { $('lgp-bad').textContent = $('lg-bad').textContent; $('lgp-warn').textContent = $('lg-warn').textContent; $('lgp-good').textContent = $('lg-good').textContent; }
   legendPop.querySelectorAll('[data-layer]').forEach((el) => { el.hidden = layerOn[el.dataset.layer] === false; });
   $('lgp-3d').hidden = layerOn.buildings === false;
   $('lgp-uses').hidden = !view3d; $('lgp-3d-off').hidden = view3d;
@@ -543,7 +737,7 @@ function closeLegend(refocus) { if (legendPop.hidden) return; legendPop.hidden =
 function closePops() { closeLayers(false); closeLegend(false); }
 legendBtn.onclick = () => (legendPop.hidden ? openLegend() : closeLegend(true));
 $('legend-close').onclick = () => closeLegend(true);
-document.addEventListener('pointerdown', (e) => { if (!legendPop.hidden && !legendPop.contains(e.target) && !legendBtn.contains(e.target)) closeLegend(false); }, true);
+document.addEventListener('pointerdown', (e) => { if (!legendPop.hidden && !legendPop.contains(e.target) && !legendBtn.contains(e.target)) { closeLegend(false); swallowTap = performance.now(); } }, true);
 window.addEventListener('resize', () => { if (!legendPop.hidden) placeLegend(); });
 $('btn-settings').onclick = () => { closePops(); settings.render(); openDialog($('settings')); };
 $('s-close').onclick = () => closeDialog($('settings'), $('btn-settings'));
@@ -564,6 +758,15 @@ function renderInfoVersion() { $('info-version').textContent = t('info.version',
 function syncConsent() { $('c-go').disabled = !($('c-age').checked && $('c-ok').checked); }
 $('c-age').onchange = syncConsent; $('c-ok').onchange = syncConsent;
 $('c-go').onclick = () => { consentOk = true; store.set('consent', CONSENT_VERSION); closeDialog($('consent'), $('btn-report')); tour.offer(); };
+// first screen: welcome (name + 3 sentences), then the consent and age check
+function consentStep(step) {
+  $('consent').dataset.step = step;
+  $('consent').querySelector('.card').scrollTop = 0;
+  const el = step === 'terms' ? $('c-title') : $('c-help');
+  el.tabIndex = el.tabIndex < 0 ? -1 : el.tabIndex; el.focus({ preventScroll: true });
+}
+$('c-help').onclick = () => consentStep('terms');
+$('c-back').onclick = () => consentStep('welcome');
 $('c-more').onclick = () => openDialog($('info'));
 $('btn-info').onclick = () => openDialog($('info'));
 $('i-close').onclick = () => closeDialog($('info'), $('btn-info'));
@@ -575,6 +778,7 @@ document.addEventListener('keydown', (e) => {
   else if (!$('info').hidden) closeDialog($('info'), $('btn-info'));
   else if (!$('settings').hidden) closeDialog($('settings'), $('btn-settings'));
   else if (phase === 'form') { if (!sending) closeForm(true); }
+  else if (phase === 'idle' && tempPin) removeTempPin();
   else if (phase !== 'idle') setPhase('idle');
 });
 
@@ -592,6 +796,7 @@ let locateSeq = 0;
 let chosen = null;           // {lat, lng}
 let sending = false;
 let pickHelp = { key: 'pick.later', vars: null };
+let direct = false;          // the form was opened straight from a tap on the map or from the location bubble (no pin-placing step): closing it goes back to the map
 
 const locked = () => performance.now() - phaseAt < TAP_GUARD_MS;
 const inBox = inVauban;                           // is the point inside the district?
@@ -609,15 +814,17 @@ function setPhase(p) {
   $('btn-report').hidden = p !== 'idle';
   $('modebar').hidden = p !== 'mode';
   $('pickbar').hidden = p !== 'pick';
-  $('crosshair').hidden = p !== 'pick';
   $('sheet').hidden = p !== 'form';
+  if (p !== 'idle') removeTempPin();
+  if (p !== 'pick') clearPickDot();
   $('btn-settings').disabled = p !== 'idle';
   $('btn-chat').disabled = p !== 'idle';
   if (p !== 'idle') { hideDetail(); $('toast').hidden = true; chat.close(); closePops(); }
   if (p === 'idle') {
-    reportMode = null; fix = null; fixState = null; locating = false; locateSeq++; chosen = null;
+    reportMode = null; fix = null; fixState = null; locating = false; locateSeq++; chosen = null; direct = false;
     $('form').reset(); $('more').open = false; setMsg(null); noticeOrder = []; pickedExtra = null; moreOpen = false; pickQuery = ''; renderEmojis();
   }
+  syncCrosshair(); syncPickButtons(); syncLocBubble();
   const focusEl = { idle: $('btn-report'), mode: $('mode-title'), pick: $('pick-help') }[p];
   if (focusEl && p !== 'idle') { focusEl.tabIndex = -1; focusEl.focus({ preventScroll: true }); }
 }
@@ -626,8 +833,28 @@ function renderPickHelp() { $('pick-help').textContent = t(pickHelp.key, pickHel
 let outsidePin = false, savedHelp = null;
 function syncNext() { $('btn-pick-ok').disabled = locating || outsidePin; }
 // while the pin is placed: if it is outside Vauban, say so at once, gray the pin and block "Next" (the database refuses it too)
+// the pin of "I am here now" only exists once a real position inside Vauban has arrived (else it would look like "you are here")
+function syncCrosshair() {
+  const show = phase === 'pick' && !(reportMode === 'now' && fixState !== 'ok');
+  $('crosshair').hidden = !show;
+  if (!show) { outsidePin = false; $('crosshair').classList.remove('outside'); }
+}
+// now-mode without a usable position: no "Next", but a way to choose the place on the map instead
+function syncPickButtons() {
+  const now = phase === 'pick' && reportMode === 'now';
+  $('btn-pick-ok').hidden = now && fixState !== 'ok';
+  $('btn-pick-map').hidden = !(now && !locating && (fixState === 'outside' || fixState === 'fail'));
+}
+let pickDot = null;
+function clearPickDot() { if (pickDot) { pickDot.remove(); pickDot = null; } }
+function showPickDot(lng, lat) {                       // the real position (blue dot), only while placing the pin and only for a real fix
+  if (LOC.marker) return;                              // "my location" already draws it
+  clearPickDot();
+  const el = document.createElement('div'); el.className = 'me-dot'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = ME_DOT_HTML;
+  pickDot = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+}
 function checkPin() {
-  if (phase !== 'pick') return;
+  if (phase !== 'pick' || $('crosshair').hidden) return;
   const c = map.getCenter(), out = !inVauban(c.lng, c.lat);
   if (out === outsidePin) return;
   outsidePin = out; $('crosshair').classList.toggle('outside', out);
@@ -646,6 +873,7 @@ $('mode-now').onclick = () => { if (!locked()) startPick('now'); };
 $('mode-later').onclick = () => { if (!locked()) startPick('later'); };
 $('btn-pick-cancel').onclick = () => setPhase('idle');
 $('btn-gps').onclick = () => locate();
+$('btn-pick-map').onclick = () => { if (phase === 'pick' && reportMode === 'now') startPick('later'); };
 
 function startPick(mode) {
   reportMode = mode; setPhase('pick');
@@ -653,12 +881,13 @@ function startPick(mode) {
   if (mode === 'later') { const c = map.getCenter(); if (!inVauban(c.lng, c.lat)) map.easeTo({ center: CAMPUS, zoom: Math.max(map.getZoom(), 16), duration: 600 }); }   // looking elsewhere: bring the map back to Vauban
   $('btn-gps').hidden = mode !== 'now';
   if (mode === 'now') locate(); else { locateSeq++; locating = false; syncNext(); setPickHelp('pick.later'); }
+  syncCrosshair(); syncPickButtons();
 }
 
 function locate() {
   const my = ++locateSeq;
-  if (!navigator.geolocation) { fixState = 'fail'; setPickHelp('pick.now.unsupported'); return; }
-  locating = true; fix = null; fixState = null; setPickHelp('pick.now.finding'); syncNext();
+  if (!navigator.geolocation) { fixState = 'fail'; setPickHelp('pick.now.unsupported'); syncCrosshair(); syncPickButtons(); return; }
+  locating = true; fix = null; fixState = null; clearPickDot(); setPickHelp('pick.now.finding'); syncNext(); syncCrosshair(); syncPickButtons();
   const stale = () => my !== locateSeq || phase !== 'pick' || reportMode !== 'now';
   navigator.geolocation.getCurrentPosition(
     (pos) => {
@@ -667,9 +896,10 @@ function locate() {
       const { longitude: gLng, latitude: gLat, accuracy: acc } = pos.coords;
       // allow for GPS error near the boundary: a fix just outside the line is put on the closest point inside
       const p = snapInside(gLng, gLat, acc);
-      if (!p) { fixState = 'outside'; setPickHelp('pick.now.outside'); return; }
+      if (!p) { fixState = 'outside'; setPickHelp('pick.now.outside'); syncCrosshair(); syncPickButtons(); return; }
       const { lng, lat } = p;
       fix = { lng, lat, acc: p.snapped ? Math.max(acc, 30) : acc }; fixState = 'ok';
+      syncCrosshair(); syncPickButtons(); checkPin(); showPickDot(gLng, gLat);
       map.flyTo({ center: [lng, lat], zoom: Math.min(17.5, MAX_ZOOM), duration: 600 });
       if (p.snapped) setPickHelp('pick.now.edge');
       else setPickHelp(acc > LOW_ACC_M ? 'pick.now.lowacc' : 'pick.now.found', { m: Math.round(acc) });
@@ -678,6 +908,7 @@ function locate() {
       if (stale()) return;
       locating = false; syncNext(); fixState = 'fail';
       setPickHelp(err && err.code === 1 ? 'pick.now.denied' : 'pick.now.fail');   // code 1 = the browser/OS blocks location for this site
+      syncCrosshair(); syncPickButtons();
     },
     { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }
   );
@@ -694,13 +925,70 @@ $('btn-pick-ok').onclick = async () => {
     if (!fix) { setPickHelp(fixState === 'outside' ? 'pick.now.outside' : 'pick.now.fail'); return; }
     const d = metres(fix, { lat: c.lat, lng: c.lng });
     if (d > Math.max(FAR_FROM_FIX_M, fix.acc)) {             // not really "here": ask when it happened instead
-      reportMode = 'later'; $('btn-gps').hidden = true; setPickHelp('pick.now.far'); return;
+      reportMode = 'later'; $('btn-gps').hidden = true; setPickHelp('pick.now.far'); syncPickButtons(); return;
     }
     if (fix.acc > LOW_ACC_M && d < 15) { setPickHelp('pick.now.lowacc', { m: Math.round(fix.acc) }); return; }
   }
   chosen = { lat: c.lat, lng: c.lng };
   openForm();
 };
+
+/* ---------- tap on the map = report there (a temporary pin with a "Report here" bubble) ---------- */
+let tempPin = null;                                 // { marker, lng, lat }
+function pinElement() {
+  const el = document.createElement('div'); el.className = 'rpt-pin';
+  el.innerHTML = '<div class="rpt-row"><button type="button" class="rpt-bubble rpt-go"></button><button type="button" class="rpt-x"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>'
+    + '<svg class="rpt-svg" viewBox="0 0 40 54" width="30" height="41" aria-hidden="true"><ellipse cx="20" cy="50" rx="7" ry="2.6" fill="rgba(0,0,0,.28)"/><path d="M20 2C10.6 2 3 9.4 3 18.6 3 31 20 48 20 48s17-17 17-29.4C37 9.4 29.4 2 20 2z" fill="var(--tc)" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18.5" r="6.2" fill="#fff"/></svg>';
+  ['click', 'dblclick', 'mousedown', 'touchstart'].forEach((ev) => el.addEventListener(ev, (e) => e.stopPropagation()));
+  el.querySelector('.rpt-go').addEventListener('click', () => { if (tempPin) reportHere(tempPin.lng, tempPin.lat); });
+  el.querySelector('.rpt-x').addEventListener('click', () => removeTempPin());
+  return el;
+}
+function renderTempPin() {
+  if (!tempPin) return;
+  const el = tempPin.marker.getElement();
+  el.querySelector('.rpt-go').textContent = t('report.here');
+  const x = el.querySelector('.rpt-x'); x.setAttribute('aria-label', t('report.here.x')); x.title = t('report.here.x');
+}
+function removeTempPin() { if (tempPin) { tempPin.marker.remove(); tempPin = null; } }
+function tapReport(ll) {
+  if (phase !== 'idle') return;
+  if (!inVauban(ll.lng, ll.lat)) { removeTempPin(); toast(t('tap.outside')); return; }
+  if (tempPin) { tempPin.lng = ll.lng; tempPin.lat = ll.lat; tempPin.marker.setLngLat([ll.lng, ll.lat]); }
+  else tempPin = { lng: ll.lng, lat: ll.lat, marker: new maplibregl.Marker({ element: pinElement(), anchor: 'bottom' }).setLngLat([ll.lng, ll.lat]).addTo(map) };
+  renderTempPin();
+  // keep the pin and its bubble clear of the screen edges and the top bars
+  const q = map.project([ll.lng, ll.lat]), w = map.getContainer().clientWidth, h = map.getContainer().clientHeight;
+  const dx = q.x < 90 ? 90 - q.x : q.x > w - 90 ? w - 90 - q.x : 0, dy = q.y < 190 ? 190 - q.y : q.y > h - 150 ? h - 150 - q.y : 0;
+  if (dx || dy) map.panBy([-dx, -dy], { duration: 250 });
+}
+// open the form straight on a place (no pin-placing step). now = the person is really there (time is automatic), else the form asks when.
+function openFormAt(pt, nowFix) {
+  chosen = { lng: pt.lng, lat: pt.lat };
+  reportMode = nowFix ? 'now' : 'later'; fix = nowFix; fixState = nowFix ? 'ok' : null; locating = false; locateSeq++;
+  direct = true;
+  if (view3d) set3d(false);
+  openForm();
+}
+function reportHere(lng, lat) {
+  if (phase !== 'idle') return;
+  if (!consentOk) { openDialog($('consent')); return; }
+  if (!inVauban(lng, lat)) { toast(t('tap.outside')); return; }
+  // "my location" is on with a position inside Vauban and the tapped place is where the person is: same as "I am here now"
+  let nowFix = null;
+  if (LOC.on && LOC.fix && LOC.kind === 'in' && LOC.last) {
+    const p = snapInside(LOC.last.lng, LOC.last.lat, LOC.last.acc);
+    if (p && metres(p, { lng, lat }) <= Math.max(FAR_FROM_FIX_M, LOC.last.acc)) nowFix = { lng: p.lng, lat: p.lat, acc: p.snapped ? Math.max(LOC.last.acc, 30) : LOC.last.acc };
+  }
+  openFormAt({ lng, lat }, nowFix);
+}
+function reportFromLocation() {
+  if (phase !== 'idle' || !LOC.on || !LOC.fix || LOC.kind !== 'in' || !LOC.last) return;
+  if (!consentOk) { openDialog($('consent')); return; }
+  const { lng, lat, acc } = LOC.last, p = snapInside(lng, lat, acc);
+  if (!p) { toast(t('tap.outside')); return; }
+  openFormAt({ lng: p.lng, lat: p.lat }, { lng: p.lng, lat: p.lat, acc: p.snapped ? Math.max(acc, 30) : acc });
+}
 
 /* ---------- form ---------- */
 const parisParts = (d) => {
@@ -763,21 +1051,23 @@ function buildTimeSelects() {
 
 function openForm() {
   const later = reportMode === 'later';
-  $('when-block').hidden = !later; $('now-badge').hidden = later;
+  $('when-block').hidden = !later;
   if (later) {
     const today = parisParts(new Date()).date;
     $('when-date').max = today; $('when-date').min = addDays(today, -(MAX_PAST_DAYS - 1));
   }
-  if (!document.querySelector('input[name="topic"]:checked')) document.querySelector(`input[name="topic"][value="${topic}"]`).checked = true;
+  if (!document.querySelector('input[name="topic"]:checked')) document.querySelector(`input[name="topic"][value="${formDefault()}"]`).checked = true;
   renderFormTopic(false);
   syncDateField(); syncTimeField(); renderPosNote(); setPhase('form');
   const h = $('sheet-title'); h.tabIndex = -1; $('sheet-body').scrollTop = 0; h.focus({ preventScroll: true });
 }
 // Back: the same mode, the pin where it was, the answers kept, no new GPS request
 function closeForm(backToPick) {
-  if (!backToPick) { setPhase('idle'); return; }
+  if (!backToPick || direct) { setPhase('idle'); return; }   // opened straight from the map: closing it goes back to the map
   const mode = reportMode, keep = chosen;
   setPhase('pick'); reportMode = mode; chosen = keep;
+  syncCrosshair(); syncPickButtons();
+  if (fix && fixState === 'ok' && mode === 'now') showPickDot(fix.lng, fix.lat);
   $('btn-gps').hidden = mode !== 'now';
   if (chosen) map.jumpTo({ center: [chosen.lng, chosen.lat] });
   if (mode === 'now') setPickHelp(fix ? (fix.acc > LOW_ACC_M ? 'pick.now.lowacc' : 'pick.now.found') : 'pick.now.fail', fix ? { m: Math.round(fix.acc) } : null);
@@ -884,7 +1174,7 @@ $('form').addEventListener('submit', async (e) => {
       : await curDb().rpc('submit_feedback', { p_lat: chosen.lat, p_lon: chosen.lng, p_age_group: age, p_topic: ft, p_answers: answers, p_improvement: $('improve').value || null, ...when });
     if (error) throw new Error((error.code ? error.code + ' ' : '') + error.message);
     sending = false; setPhase('idle'); toast(t('toast.thanks'));
-    if (ft !== topic) setTopic(ft); else loadHotspots();      // show the map of the topic that was just reported
+    if (ft !== topic && topic !== 'all') setTopic(ft); else loadHotspots();      // show the map of the topic that was just reported
   } catch (err) {
     console.warn('submit_feedback failed:', err.message);
     const key = errorKey(err.message);
@@ -903,7 +1193,7 @@ function renderSource() {
 }
 function refreshData() {
   srcSeq++; hideDetail();
-  if (map.getSource('hot')) map.getSource('hot').setData(emptyFC);
+  setHot('hot', emptyFC); setHot('hot2', emptyFC);
   clearObstacles(); areaCount = null; renderCount(); loadHotspots();
 }
 const settings = initSettings({ $, t, store, getLang: () => lang, getTodayOnly: todayOnly, setTodayOnly, isLocked: () => !configured, getUseLocal: () => useLocal, getLocalDb,

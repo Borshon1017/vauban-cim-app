@@ -79,17 +79,19 @@
     <div class="seg topic" id="topic" role="group" data-i18n-aria="topic.label">
       <button type="button" data-topic="safety" aria-pressed="true" data-i18n="topic.safety">Sécurité</button>
       <button type="button" data-topic="crowd" aria-pressed="false" data-i18n="topic.crowd">Affluence</button>
-      <button type="button" data-topic="obstacle" aria-pressed="false" data-i18n="topic.obstacle">Repères</button>
+      <button type="button" data-topic="obstacle" aria-pressed="false" data-i18n="topic.obstacle">Endroits</button>
+      <button type="button" data-topic="all" aria-pressed="false" data-i18n="topic.all">Tout</button>
     </div>
     <button id="btn-3d" class="round" type="button" aria-pressed="false" data-i18n-aria="btn.3d.label"><svg class="ic" aria-hidden="true"><use href="#i-cube"/></svg></button>
     <button id="btn-layers" class="round" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="layers-pop" data-i18n-aria="btn.layers.label"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></button>
     </div>
     <button id="legend" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="legend-pop">
       <span class="sr-only" data-i18n="legend.label"></span>
-      <span class="lg-main"><span class="lg-dots"><span><i class="dot bad"></i><span id="lg-bad"></span></span>
-      <span><i class="dot warn"></i><span id="lg-warn"></span></span>
-      <span><i class="dot good"></i><span id="lg-good"></span></span></span>
+      <span class="lg-main"><span class="lg-dots"><span><img class="fic" data-ic="cur-bad" alt="" width="24" height="24"><span id="lg-bad"></span></span>
+      <span><img class="fic" data-ic="cur-warn" alt="" width="24" height="24"><span id="lg-warn"></span></span>
+      <span><img class="fic" data-ic="cur-good" alt="" width="24" height="24"><span id="lg-good"></span></span></span>
       <span id="lg-hint" hidden></span>
+      <span class="lg-all" id="lg-all" hidden><span><b data-i18n="topic.safety"></b><img class="fic" data-ic="safety-bad" alt="" width="24" height="24"><img class="fic" data-ic="safety-warn" alt="" width="24" height="24"><img class="fic" data-ic="safety-good" alt="" width="24" height="24"></span><span><b data-i18n="topic.crowd"></b><img class="fic" data-ic="crowd-bad" alt="" width="24" height="24"><img class="fic" data-ic="crowd-warn" alt="" width="24" height="24"><img class="fic" data-ic="crowd-good" alt="" width="24" height="24"></span><span class="lg-emo" aria-hidden="true">🌳</span></span>
       <small id="count"></small></span>
       <span class="lg-chev" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
     </button>
@@ -125,7 +127,13 @@
     <div class="lgp-body">
       <section class="lgp-sec" aria-labelledby="lgp-h1">
         <h3 id="lgp-h1" data-i18n="legend.circles"></h3>
-        <div id="lgp-dots" class="lgp-dots"><span><i class="dot bad"></i><span id="lgp-bad"></span></span><span><i class="dot warn"></i><span id="lgp-warn"></span></span><span><i class="dot good"></i><span id="lgp-good"></span></span></div>
+        <div id="lgp-dots" class="lgp-dots"><span><img class="fic" data-ic="cur-bad" alt="" width="24" height="24"><span id="lgp-bad"></span></span><span><img class="fic" data-ic="cur-warn" alt="" width="24" height="24"><span id="lgp-warn"></span></span><span><img class="fic" data-ic="cur-good" alt="" width="24" height="24"><span id="lgp-good"></span></span></div>
+        <div id="lgp-all" class="lgp-all" hidden>
+          <p><b data-i18n="topic.safety"></b><span><img class="fic" data-ic="safety-bad" alt="" width="24" height="24"><span id="lgp-s-bad"></span></span><span><img class="fic" data-ic="safety-warn" alt="" width="24" height="24"><span id="lgp-s-warn"></span></span><span><img class="fic" data-ic="safety-good" alt="" width="24" height="24"><span id="lgp-s-good"></span></span></p>
+          <p><b data-i18n="topic.crowd"></b><span><img class="fic" data-ic="crowd-bad" alt="" width="24" height="24"><span id="lgp-c-bad"></span></span><span><img class="fic" data-ic="crowd-warn" alt="" width="24" height="24"><span id="lgp-c-warn"></span></span><span><img class="fic" data-ic="crowd-good" alt="" width="24" height="24"><span id="lgp-c-good"></span></span></p>
+          <p><b data-i18n="topic.obstacle"></b><span class="lgp-emoji" aria-hidden="true">🌳 ☕ 🚲</span></p>
+          <p class="lgp-rings" data-i18n="legend.all.rings"></p>
+        </div>
         <p id="lgp-obs" class="lgp-obs" hidden><span class="lgp-emoji" aria-hidden="true">🌳 ☕ 🚲</span><span data-i18n="legend.obs.text"></span></p>
         <p id="lgp-note" class="lgp-note" data-i18n="legend.circles.short"></p>
       </section>
@@ -157,7 +165,7 @@
 
   <div id="crosshair" hidden aria-hidden="true">
     <span class="pulse"></span>
-    <svg viewBox="0 0 40 54" width="40" height="54"><ellipse cx="20" cy="50" rx="7" ry="2.6" fill="rgba(0,0,0,.28)"/><path d="M20 2C10.6 2 3 9.4 3 18.6 3 31 20 48 20 48s17-17 17-29.4C37 9.4 29.4 2 20 2z" fill="var(--cobalt)" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18.5" r="6.2" fill="#fff"/></svg>
+    <svg viewBox="0 0 40 54" width="40" height="54"><ellipse cx="20" cy="50" rx="7" ry="2.6" fill="rgba(0,0,0,.28)"/><path d="M20 2C10.6 2 3 9.4 3 18.6 3 31 20 48 20 48s17-17 17-29.4C37 9.4 29.4 2 20 2z" fill="var(--tc)" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18.5" r="6.2" fill="#fff"/></svg>
   </div>
 
   <!-- bottom area: report button / mode choice / pick-location bar -->
@@ -183,8 +191,10 @@
 
     <div id="pickbar" class="bar" hidden>
       <button id="btn-pick-cancel" class="bar-x" type="button" data-i18n-aria="pick.cancel" aria-label="Annuler"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <p id="pick-title" class="bar-title" data-i18n="pick.title">Indiquez-nous votre lieu !</p>
       <p id="pick-help" role="status" aria-live="polite"></p>
       <div class="row">
+        <button id="btn-pick-map" class="btn soft" type="button" hidden><span data-i18n="pick.choose">Choisir sur la carte</span></button>
         <button id="btn-gps" class="btn soft" type="button"><svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg><span data-i18n="pick.retry">Réessayer</span></button>
         <button id="btn-pick-ok" class="btn siri-glass" type="button"><span data-i18n="pick.next">Suivant</span><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button>
       </div>
@@ -198,7 +208,6 @@
         <div class="grab"></div>
         <h2 id="sheet-title" data-i18n="form.title">Parle-nous de ce lieu</h2>
         <p class="pos"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg><span id="pos-note"></span></p>
-        <p class="badge" id="now-badge" hidden><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span data-i18n="form.badge.now"></span></p>
       </div>
 
       <div class="sheet-body" id="sheet-body">
@@ -209,7 +218,7 @@
           <div class="segmented two">
             <label><input type="radio" name="topic" value="safety"><span data-i18n="topic.safety">Sécurité</span></label>
             <label><input type="radio" name="topic" value="crowd"><span data-i18n="topic.crowd">Affluence</span></label>
-            <label><input type="radio" name="topic" value="obstacle"><span data-i18n="topic.obstacle">Repères</span></label>
+            <label><input type="radio" name="topic" value="obstacle"><span data-i18n="topic.obstacle">Endroits</span></label>
           </div>
         </fieldset>
 
@@ -345,7 +354,7 @@
   </section>
 
   <!-- consent -->
-  <div id="consent" class="modal" role="dialog" aria-modal="true" aria-labelledby="c-title" hidden>
+  <div id="consent" class="modal" role="dialog" aria-modal="true" aria-label="Vauban GO" data-step="welcome" hidden>
     <div class="card scroll">
       <div class="brandrow">
         <div class="logos" aria-label="Vauban GO · JUNIA">
@@ -358,15 +367,27 @@
           <button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button>
         </div>
       </div>
-      <h2 id="c-title" data-i18n="consent.title"></h2>
-      <ul>
-        <li data-i18n-html="consent.l1"></li>
-        <li data-i18n-html="consent.l2"></li>
-        <li data-i18n-html="consent.l3"></li>
-      </ul>
-      <label class="check"><input type="checkbox" id="c-age"> <span data-i18n-html="consent.age"></span></label>
-      <label class="check"><input type="checkbox" id="c-ok"> <span><span data-i18n="consent.ok"></span> <button type="button" class="link inline" id="c-more" data-i18n="consent.more"></button></span></label>
-      <button id="c-go" class="btn primary wide" type="button" disabled data-i18n="consent.go"></button>
+      <!-- step 1: welcome -->
+      <div class="c-welcome">
+        <h1 class="c-name" translate="no">Vauban GO</h1>
+        <p data-i18n="welcome.what"></p>
+        <p data-i18n="welcome.how"></p>
+        <p data-i18n="welcome.why"></p>
+        <button id="c-help" class="btn primary wide" type="button" data-i18n="welcome.go"></button>
+      </div>
+      <!-- step 2: consent and age check -->
+      <div class="c-terms">
+        <button id="c-back" class="link c-back" type="button"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg><span data-i18n="welcome.back"></span></button>
+        <h2 id="c-title" data-i18n="consent.title"></h2>
+        <ul>
+          <li data-i18n-html="consent.l1"></li>
+          <li data-i18n-html="consent.l2"></li>
+          <li data-i18n-html="consent.l3"></li>
+        </ul>
+        <label class="check"><input type="checkbox" id="c-age"> <span data-i18n-html="consent.age"></span></label>
+        <label class="check"><input type="checkbox" id="c-ok"> <span><span data-i18n="consent.ok"></span> <button type="button" class="link inline" id="c-more" data-i18n="consent.more"></button></span></label>
+        <button id="c-go" class="btn primary wide" type="button" disabled data-i18n="consent.go"></button>
+      </div>
     </div>
   </div>
 
