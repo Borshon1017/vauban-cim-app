@@ -261,10 +261,10 @@ async function loadAll(first, my = gen) {
   if (my !== gen) return false;
   const error = r.error || z.error;
   if (error) {
-    const t = errText(error);
-    if (t === 'NOT_ADMIN') { $('denied-msg').textContent = t('admin.denied.ask'); show('denied'); return false; }
-    if (first) { $('denied-msg').textContent = t; show('denied'); return false; }
-    status(t, 'err'); return true;
+    const msg = errText(error);
+    if (msg === 'NOT_ADMIN') { $('denied-msg').textContent = t('admin.denied.ask'); show('denied'); return false; }
+    if (first) { $('denied-msg').textContent = msg; show('denied'); return false; }
+    status(msg, 'err'); return true;
   }
   reports = Array.isArray(r.data) ? r.data : []; zones = Array.isArray(z.data) ? z.data : [];
   renderLists(); if (map && mapReady) renderMap();
@@ -359,8 +359,8 @@ function renderLists() {
     const li = el('li');
     const main = el('button', 'av-main'); main.type = 'button';
     const dot = el('i', 'av-dot'); dot.style.background = r.kind === 'obstacle' ? SPOT_COLOR : (SCORE_COLOR[r.score] || '#888');
-    const t = el('span', 'av-t'); t.append(dot, document.createTextNode(reportTitle(r)));
-    main.append(t, el('span', 'av-s', fmtDate(r.created_at) + (r.comment ? ' · ' + r.comment : '')));
+    const title = el('span', 'av-t'); title.append(dot, document.createTextNode(reportTitle(r)));
+    main.append(title, el('span', 'av-s', fmtDate(r.created_at) + (r.comment ? ' · ' + r.comment : '')));
     main.onclick = () => { if (map) { map.flyTo({ center: [r.lng, r.lat], zoom: Math.max(map.getZoom(), 17), duration: 500 }); openPopup(r); } };
     const del = el('button', 'av-btn av-small av-danger', t('admin.delete')); del.type = 'button'; del.onclick = () => deleteReport(r);
     li.append(main, del); ul.append(li);
