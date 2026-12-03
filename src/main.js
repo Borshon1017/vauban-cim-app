@@ -421,7 +421,7 @@ const emptyFC = { type: 'FeatureCollection', features: [] };
 const HOT_ON = ['boolean', ['feature-state', 'on'], false];
 const HOT_CLASS = ['step', ['to-number', ['get', 'avg_score'], 2], 'bad', 1.67, 'warn', 2.34, 'good'];   // same limits as the detail card
 const HOT_LAYERS = ['hot-icon', 'hot2-icon'];
-const ALL_SHIFT = 17, ALL_SCALE = 0.75;               // pixels each icon moves away from the square centre, and its size factor
+const ALL_SHIFT = 21, ALL_SCALE = 0.75;               // pixels each icon moves away from the square centre, and its size factor
 const ICON_RATIO = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1)));
 const DIAM = [[3, 40], [15, 52], [60, 72]];            // icon diameter in pixels at zoom 16 for 3 / 15 / 60 reports
 const ZOOM_K = [[13, 0.42], [14, 0.6], [16, 1]];                   // smaller icons when zoomed out, so they pile up less
@@ -432,15 +432,16 @@ function hotScaled(k, fn, arr) {
   return ['interpolate', ['linear'], ['zoom'], ...ZOOM_K.flatMap(([zz, z]) => [zz, per(z)])];
 }
 const iconSize = (k, grow) => hotScaled(k, (d) => (d * grow) / ICON_DIAM);
-const badgeShift = (k, grow, isz, em) => hotScaled(k, (d) => [0, (d * grow * 0.5) / (isz * em)], true);   // the badge sits on the lower edge of the circle
-const badgeText = (all, on) => (all ? 11.5 : 13) * (on ? 1.1 : 1);
+const badgeShift = (k, grow, isz, em) => hotScaled(k, (d) => [0, (d * grow * 0.56) / (isz * em)], true);   // the badge sits on the lower edge of the circle
+const badgeText = (all, on) => (all ? 9 : 10) * (on ? 1.1 : 1);
+const BADGE_K = 0.7;                                   // the count badge is small, so the face or people stay visible above it
 function styleHot() {
   if (!map.getLayer('hot-icon') || !map.getLayer('hot2-icon')) return;
   const all = topic === 'all', k = all ? ALL_SCALE : 1;
   for (const [pre, dx] of [['hot', -ALL_SHIFT], ['hot2', ALL_SHIFT]]) {
     const tr = all ? [dx, 0] : [0, 0];
     for (const on of [false, true]) {
-      const g = on ? GROW : 1, sfx = on ? '-on' : '', ts = badgeText(all, on), isz = on ? 1.1 : 1;
+      const g = on ? GROW : 1, sfx = on ? '-on' : '', ts = badgeText(all, on), isz = BADGE_K * (all ? 0.9 : 1) * (on ? 1.1 : 1);
       map.setLayoutProperty(`${pre}-icon${sfx}`, 'icon-size', iconSize(k, g));
       map.setPaintProperty(`${pre}-icon${sfx}`, 'icon-translate', tr);
       map.setLayoutProperty(`${pre}-badge${sfx}`, 'icon-size', isz);
