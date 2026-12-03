@@ -1,4 +1,4 @@
-// Admin view: delete single reports and draw "blocked areas". French only.
+// Admin view: delete single reports and draw "blocked areas". Follows the app language (FR/EN) through i18n.js, read on every open.
 // It opens INSIDE the main app as a full-screen overlay (typing "/adminview" in the search box), there is no separate page.
 // It is loaded lazily (dynamic import), so visitors never download it. The login and the server (admin_* functions) still decide who is admin.
 // It has its own Supabase client with its own storage key, so the admin sign-in and the anonymous visitor
@@ -9,6 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 import './admin.css';
 import { cfg } from './config.js';
 import { VAUBAN_RING, BBOX } from './vauban.js';
+import { T, DEFAULT_LANG } from './i18n.js';
 
 const MAX_BOUNDS = [[3.0, 50.585], [3.095, 50.68]];       // same as the main app
 const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
@@ -16,6 +17,20 @@ const PAGE = 150;
 const emptyFC = { type: 'FeatureCollection', features: [] };
 const SCORE_COLOR = { 1: '#e5484d', 2: '#f2b705', 3: '#25a56a' };
 const SPOT_COLOR = '#6a4cff';
+
+// language: same 'lang' key as main.js, read on every call (main.js has no change event)
+function curLang() {
+  let l = null;
+  try { l = localStorage.getItem('lang'); } catch { /* private mode */ }
+  return T[l] ? l : DEFAULT_LANG;
+}
+function t(key, vars) {
+  const lang = curLang();
+  let s = T[lang][key] ?? T.en[key] ?? key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+  if (lang === 'fr') s = s.replace(/ ([?!;:»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');   // French typography, as main.js
+  return s;
+}
 
 // created once, on first use
 let supabase;
@@ -28,68 +43,68 @@ function client() {
   return supabase;
 }
 
-const TEMPLATE = `
+const template = () => `
   <header id="av-bar" class="av-bar">
-    <h1>Vauban GO · Admin</h1>
+    <h1>${t('admin.title')}</h1>
     <span id="av-who" class="av-who" hidden></span>
-    <button type="button" id="av-btn-out" class="av-btn" hidden>Se déconnecter</button>
-    <button type="button" id="av-close" class="av-btn">Fermer</button>
+    <button type="button" id="av-btn-out" class="av-btn" hidden>${t('admin.signout')}</button>
+    <button type="button" id="av-close" class="av-btn">${t('admin.close')}</button>
   </header>
 
   <main id="av-nobackend" class="av-card av-narrow" hidden>
-    <h2>Base de données en ligne requise</h2>
-    <p>La page d'administration a besoin de la base de données en ligne (Supabase). Les clés ne sont pas configurées dans cette version.</p>
+    <h2>${t('admin.nobackend.title')}</h2>
+    <p>${t('admin.nobackend.text')}</p>
   </main>
 
   <main id="av-login" class="av-card av-narrow" hidden>
-    <h2>Connexion</h2>
+    <h2>${t('admin.login.title')}</h2>
     <form id="av-login-form" autocomplete="on">
-      <label>E-mail <input id="av-email" type="email" autocomplete="username" required /></label>
-      <label>Mot de passe <input id="av-password" type="password" autocomplete="current-password" required /></label>
-      <button type="submit" class="av-btn av-primary" id="av-btn-login">Se connecter</button>
+      <label>${t('admin.email')} <input id="av-email" type="email" autocomplete="username" required /></label>
+      <label>${t('admin.password')} <input id="av-password" type="password" autocomplete="current-password" required /></label>
+      <button type="submit" class="av-btn av-primary" id="av-btn-login">${t('admin.signin')}</button>
       <p id="av-login-msg" class="av-msg" role="alert" hidden></p>
     </form>
   </main>
 
   <main id="av-denied" class="av-card av-narrow" hidden>
-    <h2>Accès refusé</h2>
-    <p id="av-denied-msg">Ce compte n'est pas administrateur.</p>
+    <h2>${t('admin.denied.title')}</h2>
+    <p id="av-denied-msg">${t('admin.denied.text')}</p>
   </main>
 
   <div id="av-app" class="av-app" hidden>
     <div id="av-map-wrap" class="av-map-wrap">
-      <div id="av-map" class="av-map" aria-label="Carte"></div>
-      <div id="av-draw-hint" class="av-draw-hint" hidden>Touche la carte pour ajouter un point.</div>
+      <div id="av-map" class="av-map" aria-label="${t('admin.aria.map')}"></div>
+      <div id="av-draw-hint" class="av-draw-hint" hidden>${t('admin.draw.hint')}</div>
     </div>
     <aside id="av-panel" class="av-panel">
       <p id="av-status" class="av-msg" role="status" hidden></p>
 
       <section>
-        <h2>Zones interdites <span id="av-zones-count" class="av-count"></span></h2>
-        <button type="button" id="av-btn-new-zone" class="av-btn av-primary">Nouvelle zone interdite</button>
+        <h2>${t('admin.zones.title')} <span id="av-zones-count" class="av-count"></span></h2>
+        <button type="button" id="av-btn-new-zone" class="av-btn av-primary">${t('admin.zone.new')}</button>
         <div id="av-draw-box" class="av-draw-box" hidden>
-          <p><span id="av-pt-count">0 point</span>. Touche la carte pour ajouter les sommets de la zone.</p>
-          <label>Nom de la zone <input id="av-zone-label" type="text" maxlength="120" placeholder="Ex. chantier, lieu inaccessible" /></label>
-          <label class="av-check"><input id="av-zone-del" type="checkbox" checked /> Supprimer les signalements déjà dans la zone</label>
+          <p><span id="av-pt-count">${t('admin.points.one', { n: 0 })}</span>. ${t('admin.draw.help')}</p>
+          <label>${t('admin.zone.name')} <input id="av-zone-label" type="text" maxlength="120" placeholder="${t('admin.zone.placeholder')}" /></label>
+          <label class="av-check"><input id="av-zone-del" type="checkbox" checked /> ${t('admin.zone.deleteinside')}</label>
           <div class="av-row">
-            <button type="button" id="av-btn-finish" class="av-btn av-primary" disabled>Terminer</button>
-            <button type="button" id="av-btn-undo" class="av-btn" disabled>Annuler point</button>
-            <button type="button" id="av-btn-cancel" class="av-btn">Annuler</button>
+            <button type="button" id="av-btn-finish" class="av-btn av-primary" disabled>${t('admin.finish')}</button>
+            <button type="button" id="av-btn-undo" class="av-btn" disabled>${t('admin.undo')}</button>
+            <button type="button" id="av-btn-cancel" class="av-btn">${t('admin.cancel')}</button>
           </div>
         </div>
         <ul id="av-zones" class="av-list"></ul>
       </section>
 
       <section>
-        <h2>Signalements <span id="av-reports-count" class="av-count"></span></h2>
+        <h2>${t('admin.reports.title')} <span id="av-reports-count" class="av-count"></span></h2>
         <p class="av-legend">
-          <span><i class="av-dot" style="background:#e5484d"></i>Mauvais</span>
-          <span><i class="av-dot" style="background:#f2b705"></i>Moyen</span>
-          <span><i class="av-dot" style="background:#25a56a"></i>Bon</span>
-          <span><i class="av-dot" style="background:#6a4cff"></i>Spot</span>
+          <span><i class="av-dot" style="background:#e5484d"></i>${t('admin.legend.bad')}</span>
+          <span><i class="av-dot" style="background:#f2b705"></i>${t('admin.legend.mid')}</span>
+          <span><i class="av-dot" style="background:#25a56a"></i>${t('admin.legend.good')}</span>
+          <span><i class="av-dot" style="background:#6a4cff"></i>${t('admin.legend.spot')}</span>
         </p>
         <ul id="av-reports" class="av-list"></ul>
-        <button type="button" id="av-btn-more" class="av-btn" hidden>Afficher plus</button>
+        <button type="button" id="av-btn-more" class="av-btn" hidden>${t('admin.more')}</button>
       </section>
     </aside>
   </div>
@@ -98,8 +113,8 @@ const TEMPLATE = `
     <div class="av-card av-box" role="alertdialog" aria-modal="true" aria-labelledby="av-confirm-text">
       <p id="av-confirm-text"></p>
       <div class="av-row">
-        <button type="button" id="av-confirm-yes" class="av-btn av-danger">Supprimer</button>
-        <button type="button" id="av-confirm-no" class="av-btn">Annuler</button>
+        <button type="button" id="av-confirm-yes" class="av-btn av-danger">${t('admin.delete')}</button>
+        <button type="button" id="av-confirm-no" class="av-btn">${t('admin.cancel')}</button>
       </div>
     </div>
   </div>`;
@@ -123,18 +138,18 @@ function status(text, kind) {
   el.className = 'av-msg' + (kind ? ' av-' + kind : '');
 }
 function fmtDate(iso) {
-  try { return new Date(iso).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch { return iso || ''; }
+  try { return new Date(iso).toLocaleString(t('admin.dateLocale'), { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch { return iso || ''; }
 }
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function errText(e) {
   const m = (e && e.message) || String(e);
   if (/not admin/i.test(m)) return 'NOT_ADMIN';
-  if (/PGRST202|Could not find the function|schema cache/i.test(m)) return "Le script supabase/14_admin.sql n'a pas encore été exécuté dans la base.";
-  if (/permission denied|JWT/i.test(m)) return 'Session expirée. Reconnecte-toi.';
-  return 'Erreur : ' + m;
+  if (/PGRST202|Could not find the function|schema cache/i.test(m)) return t('admin.err.notsql');
+  if (/permission denied|JWT/i.test(m)) return t('admin.err.session');
+  return t('admin.err.generic', { m });
 }
 // in-page confirm box (no window.confirm). Escape cancels the box only, not the whole view.
-function confirmBox(text, yes = 'Supprimer') {
+function confirmBox(text, yes = t('admin.delete')) {
   return new Promise((resolve) => {
     $('confirm-text').textContent = text; $('confirm-yes').textContent = yes; $('confirm').hidden = false;
     $('confirm-no').focus();
@@ -144,8 +159,8 @@ function confirmBox(text, yes = 'Supprimer') {
   });
 }
 function reportTitle(r) {
-  if (r.kind === 'obstacle') return `Spot ${r.emoji || ''}`;
-  return `${r.topic === 'crowd' ? 'Affluence' : 'Sécurité'} · ${({ 1: 'mauvais', 2: 'moyen', 3: 'bon' })[r.score] || ''}`;
+  if (r.kind === 'obstacle') return t('admin.report.spot', { e: r.emoji || '' });
+  return t('admin.report.title', { topic: t(r.topic === 'crowd' ? 'admin.topic.crowd' : 'admin.topic.safety'), score: ({ 1: t('admin.score.1'), 2: t('admin.score.2'), 3: t('admin.score.3') })[r.score] || '' });
 }
 
 /* ---------- open / close ---------- */
@@ -161,8 +176,8 @@ export function openAdmin() {
   prevFocus = document.activeElement;
   reports = []; zones = []; shown = PAGE; drawing = false; pts = []; popup = null; map = null; mapReady = null; cancelConfirm = null;
   root = document.createElement('div');
-  root.id = 'admin-view'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Administration');
-  root.innerHTML = TEMPLATE;
+  root.id = 'admin-view'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', t('admin.aria.dialog'));
+  root.innerHTML = template();
   // the public app stays untouched underneath, but unreachable by keyboard and screen readers
   inerted = [...document.body.children].filter((n) => !n.inert && n.tagName !== 'SCRIPT');
   inerted.forEach((n) => { n.inert = true; });
@@ -214,7 +229,7 @@ function wire() {
     try {
       const { data, error } = await client().auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
       if (my !== gen) return;
-      if (error) { msg.textContent = 'E-mail ou mot de passe incorrect.'; msg.className = 'av-msg av-err'; msg.hidden = false; return; }
+      if (error) { msg.textContent = t('admin.login.bad'); msg.className = 'av-msg av-err'; msg.hidden = false; return; }
       $('password').value = '';
       await enter(data.session, my);
     } catch (err) { if (my === gen) { msg.textContent = errText(err); msg.className = 'av-msg av-err'; msg.hidden = false; } }
@@ -247,7 +262,7 @@ async function loadAll(first, my = gen) {
   const error = r.error || z.error;
   if (error) {
     const t = errText(error);
-    if (t === 'NOT_ADMIN') { $('denied-msg').textContent = "Ce compte n'est pas administrateur. Demande à l'équipe de l'ajouter."; show('denied'); return false; }
+    if (t === 'NOT_ADMIN') { $('denied-msg').textContent = t('admin.denied.ask'); show('denied'); return false; }
     if (first) { $('denied-msg').textContent = t; show('denied'); return false; }
     status(t, 'err'); return true;
   }
@@ -314,24 +329,24 @@ function openPopup(r) {
   if (popup) popup.remove();
   const box = el('div', 'av-pop');
   box.append(el('h3', '', reportTitle(r)));
-  if (r.kind === 'feedback' && r.category) box.append(el('p', '', 'Catégorie : ' + r.category));
-  box.append(el('p', '', 'Envoyé le ' + fmtDate(r.created_at)));
-  if (r.is_demo) box.append(el('p', '', 'Donnée de démonstration'));
+  if (r.kind === 'feedback' && r.category) box.append(el('p', '', t('admin.pop.category', { c: r.category })));
+  box.append(el('p', '', t('admin.pop.sent', { d: fmtDate(r.created_at) })));
+  if (r.is_demo) box.append(el('p', '', t('admin.pop.demo')));
   if (r.comment) box.append(el('p', 'av-cmt', '« ' + r.comment + ' »'));
-  const b = el('button', 'av-btn av-danger', 'Supprimer'); b.type = 'button';
+  const b = el('button', 'av-btn av-danger', t('admin.delete')); b.type = 'button';
   b.onclick = () => deleteReport(r);
   box.append(b);
   popup = new maplibregl.Popup({ offset: 10, maxWidth: '260px', className: 'av-popup' }).setLngLat([r.lng, r.lat]).setDOMContent(box).addTo(map);
 }
 async function deleteReport(r) {
   const my = gen;
-  const ok = await confirmBox('Supprimer ce signalement pour de bon ?');
+  const ok = await confirmBox(t('admin.report.confirm'));
   if (!ok || my !== gen) return;
   if (popup) { popup.remove(); popup = null; }
   const { error } = await client().rpc('admin_delete_report', { p_kind: r.kind, p_id: r.id });
   if (my !== gen) return;
   if (error) { status(errText(error), 'err'); return; }
-  status('Signalement supprimé.', 'ok');
+  status(t('admin.report.deleted'), 'ok');
   await loadAll(false, my);
 }
 
@@ -339,7 +354,7 @@ async function deleteReport(r) {
 function renderLists() {
   $('reports-count').textContent = `(${reports.length})`;
   const ul = $('reports'); ul.textContent = '';
-  if (!reports.length) ul.append(el('li', 'av-empty', 'Aucun signalement.'));
+  if (!reports.length) ul.append(el('li', 'av-empty', t('admin.reports.empty')));
   for (const r of reports.slice(0, shown)) {
     const li = el('li');
     const main = el('button', 'av-main'); main.type = 'button';
@@ -347,28 +362,28 @@ function renderLists() {
     const t = el('span', 'av-t'); t.append(dot, document.createTextNode(reportTitle(r)));
     main.append(t, el('span', 'av-s', fmtDate(r.created_at) + (r.comment ? ' · ' + r.comment : '')));
     main.onclick = () => { if (map) { map.flyTo({ center: [r.lng, r.lat], zoom: Math.max(map.getZoom(), 17), duration: 500 }); openPopup(r); } };
-    const del = el('button', 'av-btn av-small av-danger', 'Supprimer'); del.type = 'button'; del.onclick = () => deleteReport(r);
+    const del = el('button', 'av-btn av-small av-danger', t('admin.delete')); del.type = 'button'; del.onclick = () => deleteReport(r);
     li.append(main, del); ul.append(li);
   }
   $('btn-more').hidden = reports.length <= shown;
 
   $('zones-count').textContent = `(${zones.length})`;
   const zl = $('zones'); zl.textContent = '';
-  if (!zones.length) zl.append(el('li', 'av-empty', 'Aucune zone interdite.'));
+  if (!zones.length) zl.append(el('li', 'av-empty', t('admin.zones.empty')));
   for (const z of zones) {
     const li = el('li');
     const main = el('button', 'av-main'); main.type = 'button';
-    main.append(el('span', 'av-t', z.label || 'Zone sans nom'), el('span', 'av-s', 'Ajoutée le ' + fmtDate(z.created_at)));
+    main.append(el('span', 'av-t', z.label || t('admin.zone.unnamed')), el('span', 'av-s', t('admin.zone.added', { d: fmtDate(z.created_at) })));
     main.onclick = () => flyToZone(z);
-    const del = el('button', 'av-btn av-small av-danger', 'Supprimer'); del.type = 'button';
+    const del = el('button', 'av-btn av-small av-danger', t('admin.delete')); del.type = 'button';
     del.onclick = async () => {
       const my = gen;
-      if (!(await confirmBox(`Supprimer la zone « ${z.label || 'sans nom'} » ? Les gens pourront de nouveau signaler à cet endroit.`))) return;
+      if (!(await confirmBox(t('admin.zone.confirm', { name: z.label || t('admin.zone.unnamed.inline') })))) return;
       if (my !== gen) return;
       const { error } = await client().rpc('admin_delete_blocked_area', { p_id: z.id });
       if (my !== gen) return;
       if (error) { status(errText(error), 'err'); return; }
-      status('Zone supprimée.', 'ok'); await loadAll(false, my);
+      status(t('admin.zone.deleted'), 'ok'); await loadAll(false, my);
     };
     li.append(main, del); zl.append(li);
   }
@@ -388,7 +403,7 @@ function renderDraft() {
   if (pts.length >= 3) f.push({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[...pts, pts[0]]] } });
   for (const p of pts) f.push({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: p } });
   if (map && map.getSource('draft')) map.getSource('draft').setData({ type: 'FeatureCollection', features: f });
-  $('pt-count').textContent = pts.length + (pts.length > 1 ? ' points' : ' point');
+  $('pt-count').textContent = t(pts.length > 1 ? 'admin.points.many' : 'admin.points.one', { n: pts.length });
   $('btn-finish').disabled = pts.length < 3; $('btn-undo').disabled = pts.length === 0;
 }
 function setDrawing(on) {
@@ -409,6 +424,6 @@ async function finishZone() {
   if (error) { btn.disabled = false; status(errText(error), 'err'); return; }
   setDrawing(false);
   const n = (data && data.deleted) || 0;
-  status(del ? `Zone ajoutée. ${n} signalement${n > 1 ? 's' : ''} supprimé${n > 1 ? 's' : ''}.` : 'Zone ajoutée. Aucun signalement supprimé.', 'ok');
+  status(del ? t(n > 1 ? 'admin.zone.done.many' : 'admin.zone.done.one', { n }) : t('admin.zone.done.none'), 'ok');
   await loadAll(false, my);
 }
