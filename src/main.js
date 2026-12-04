@@ -231,7 +231,7 @@ function renderFormTopic(reset) {
   $('more').hidden = tp === 'obstacle';
   $('q-count').textContent = t(reportMode === 'later' ? 'crowd.count.q.later' : 'crowd.count.q.now');
   if (reset) {
-    ['problem', 'feeling', 'modes', 'count', 'peak', 'emoji'].forEach((n) => document.querySelectorAll(`input[name="${n}"]`).forEach((e) => { e.checked = false; }));
+    ['problem', 'feeling', 'modes', 'count', 'emoji'].forEach((n) => document.querySelectorAll(`input[name="${n}"]`).forEach((e) => { e.checked = false; }));
     moreOpen = false; pickedExtra = null; pickQuery = ''; noticeOrder = [];
   }
   renderEmojis();
@@ -1179,7 +1179,6 @@ $('form').addEventListener('submit', async (e) => {
     const count = val('count');
     if (!count) { invalid('count', 'val.count'); return; }
     answers = { count: Number(count) };
-    if (val('peak')) answers.peak = val('peak');
   } else if (ft === 'obstacle') {
     emoji = val('emoji');
     if (!emoji) { invalid('emoji', 'val.emoji'); return; }
