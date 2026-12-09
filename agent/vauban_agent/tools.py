@@ -36,9 +36,10 @@ class Context:
     def reset_turn(self) -> None:
         self.seen, self.highlight, self.sources = {}, [], {}
 
-    def remember(self, id_: str, lon: float, lat: float, label: str, kind: str) -> None:
+    def remember(self, id_: str, lon: float, lat: float, label: str, kind: str, **extra) -> None:
+        # extra: for a square, "t" (safety or crowd) and "reports", so the map can draw the highlight around the icon it shows
         self.seen[id_] = {"type": "Feature", "id": id_, "geometry": {"type": "Point", "coordinates": [round(lon, 6), round(lat, 6)]},
-                          "properties": {"id": id_, "label": label, "kind": kind}}
+                          "properties": {"id": id_, "label": label, "kind": kind, **extra}}
 
 
 def _norm(s: str) -> str:
@@ -76,7 +77,7 @@ def _cell_json(ctx: Context, c: Cell) -> dict:
         out["avg_difficulty_moving_1_to_5"] = c.avg_difficulty
     if c.comments:
         out["comments"] = {"note": UNTRUSTED, "texts": list(dict.fromkeys(c.comments))}
-    ctx.remember(c.id, c.lon, c.lat, f"{c.topic} square: {FEEL[c.topic][round(c.avg_score)]}, {c.reports} reports", "hotspot")
+    ctx.remember(c.id, c.lon, c.lat, f"{c.topic} square: {FEEL[c.topic][round(c.avg_score)]}, {c.reports} reports", "hotspot", t=c.topic, reports=c.reports)
     return out
 
 
@@ -215,7 +216,7 @@ def search_knowledge(ctx: Context, query: str, source: str = "any", topic: str |
         row = {"id": chunk.id, "kind": chunk.kind, "text": chunk.text, "relevance": round(score, 3)}
         if chunk.kind == "comment":
             row.update(square=chunk.meta["cell"], topic=chunk.meta["topic"], note=UNTRUSTED)
-            ctx.remember(chunk.meta["cell"], chunk.meta["lon"], chunk.meta["lat"], f"{chunk.meta['topic']} square", "hotspot")
+            ctx.remember(chunk.meta["cell"], chunk.meta["lon"], chunk.meta["lat"], f"{chunk.meta['topic']} square", "hotspot", t=chunk.meta["topic"])
         else:
             row["source"] = chunk.meta["source"]
         ctx.sources[chunk.id] = {"id": chunk.id, "kind": chunk.kind, "text": chunk.text[:280]}

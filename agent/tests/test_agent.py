@@ -137,3 +137,9 @@ def test_failed_nudge_keeps_the_first_answer(ctx):
             return super().chat(messages, tools, tool_choice)
     model = Boom(tool_msg(call("get_hotspots", {"topic": "safety", "limit": 1}, "aaaaaaaa1")), say("Près de la fac."))
     assert agent.run(model, ctx, "Où ?", lang="fr").text == "Près de la fac."
+
+
+def test_tidy_text_uses_plain_spaces_except_before_french_punctuation():
+    from vauban_agent.agent import _tidy
+    assert _tidy("près du 31 Rue Colson : ok  \n- a") == "près du 31 Rue Colson : ok\n- a"
+    assert _tidy("Rue Philippe‑Laurent") == "Rue Philippe-Laurent"

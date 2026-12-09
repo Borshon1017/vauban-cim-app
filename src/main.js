@@ -11,13 +11,14 @@ import { initTour } from './tour.js';
 import { cfg } from './config.js';
 import { createLocalDb } from './localdb.js';
 import { initSettings } from './settings.js';
-import { addAllMapImages, addMapImage, iconURL, parseName, ICON_DIAM } from './report-icons.js';
+import { initTimeMachine, parisToday, validDay, fmtDate, fmtTime } from './timemachine.js';
+import { addAllMapImages, addMapImage, iconURL, parseName, ICON_DIAM, ALL_SHIFT, ALL_SCALE, hotScaled } from './report-icons.js';
 import { EMOJI_PRESETS, EMOJI_GROUPS, emojiGroupItems, findEmoji, isAllowedEmoji, normEmoji } from './emoji-allow.js';
 
 /* ---------- config ---------- */
 const URL = cfg.supabaseUrl;                      // built-in values from .env (config.js)
 const KEY = cfg.supabaseKey;
-const CONSENT_VERSION = 'v5';                     // bump when the consent / privacy text changes
+const CONSENT_VERSION = 'v6';                     // bump when the consent / privacy text changes
 const CAMPUS = [3.045, 50.6335];                  // a point inside Vauban: where the map goes if you start a report while looking elsewhere
 const FAR_FROM_FIX_M = 100;                       // pin further than this from the GPS fix = "remembered" report
 const LOW_ACC_M = 100;                            // GPS fix less precise than this: ask the user to place the pin themselves
@@ -65,12 +66,8 @@ let localDbInstance = null;
 const getLocalDb = () => localDbInstance || (localDbInstance = createLocalDb({ store }));
 let useLocal = !configured || store.get('source') === 'local';
 const curDb = () => (useLocal ? getLocalDb() : remoteDb);
-// "show only today's reports": one switch for whichever source is on. Off by default, remembered in this browser.
-// (it used to be a local-database only switch stored as 'local-today': its value is carried over once)
-if (store.get('today') === null && store.get('local-today') === '1') store.set('today', '1');
-let todayMem = store.get('today') === '1';       // kept in memory too, in case storage is blocked
-const todayOnly = () => todayMem;
-const setTodayOnly = (on) => { todayMem = Boolean(on); store.set('today', todayMem ? '1' : '0'); };
+// The old "show only today's reports" setting is gone: the time machine slider replaces it. A value stored by an older build is cleared.
+store.set('today', '0');
 let consentOk = store.get('consent') === CONSENT_VERSION;   // kept in memory too, in case storage is blocked
 
 /* ---------- language (French by default) ---------- */
@@ -101,7 +98,7 @@ function applyStatic() {
 function setLang(next) {
   if (!T[next] || next === lang) return;
   lang = next; store.set('lang', lang);
-  applyStatic(); renderFormTopic(false); renderLegend(); renderPickHelp(); renderPosNote(); renderDetail(); renderInfoVersion(); setCtrlLabels(); syncLocBubble(); renderTempPin(); setMsg(msgKey); syncDateField(); buildTimeSelects();
+  applyStatic(); tm.render(); renderFormTopic(false); renderLegend(); renderPickHelp(); renderPosNote(); renderDetail(); renderInfoVersion(); setCtrlLabels(); syncLocBubble(); renderTempPin(); setMsg(msgKey); syncDateField(); buildTimeSelects();
   chat.render(); tour.render(); renderSource(); settings.render();
 }
 document.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => setLang(b.dataset.lang); });
@@ -421,16 +418,8 @@ const emptyFC = { type: 'FeatureCollection', features: [] };
 const HOT_ON = ['boolean', ['feature-state', 'on'], false];
 const HOT_CLASS = ['step', ['to-number', ['get', 'avg_score'], 2], 'bad', 1.67, 'warn', 2.34, 'good'];   // same limits as the detail card
 const HOT_LAYERS = ['hot-icon', 'hot2-icon'];
-const ALL_SHIFT = 21, ALL_SCALE = 0.75;               // pixels each icon moves away from the square centre, and its size factor
 const ICON_RATIO = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1)));
-const DIAM = [[3, 40], [15, 52], [60, 72]];            // icon diameter in pixels at zoom 16 for 3 / 15 / 60 reports
-const ZOOM_K = [[13, 0.42], [14, 0.6], [16, 1]];                   // smaller icons when zoomed out, so they pile up less
 const BADGE_ZOOM = 15, GROW = 1.18;                    // number badges show from this zoom; the hovered or selected icon is 18% bigger
-// an expression over reports (and zoom) built from a function of the diameter in pixels
-function hotScaled(k, fn, arr) {
-  const per = (z) => ['interpolate', ['linear'], ['get', 'reports'], ...DIAM.flatMap(([n, d]) => [n, arr ? ['literal', fn(d * k * z)] : fn(d * k * z)])];
-  return ['interpolate', ['linear'], ['zoom'], ...ZOOM_K.flatMap(([zz, z]) => [zz, per(z)])];
-}
 const iconSize = (k, grow) => hotScaled(k, (d) => (d * grow) / ICON_DIAM);
 const badgeShift = (k, grow, isz, em) => hotScaled(k, (d) => [0, (d * grow * 0.56) / (isz * em)], true);   // the badge sits on the lower edge of the circle
 const badgeText = (all, on) => (all ? 9 : 10) * (on ? 1.1 : 1);
@@ -564,18 +553,55 @@ function drawObstacles(fc) {
   updateObsZoom();
 }
 let srcSeq = 0;                                     // changes with the data source: late answers from the old one are dropped
-// get_hotspots / get_obstacles with the today switch (p_today). A database that has not run supabase/09_today_param.sql
-// does not know that parameter: ask again the old way, show everything, and say so once in the console.
-let noTodayParam = false;
+// The map is asked with get_hotspots_at / get_obstacles_at (time machine window, group keys, last report date). A database that has not
+// run supabase/15_time_machine_votes.sql does not have them: ask the old functions, show everything, hide the slider and the vote buttons,
+// and say so once in the console. The older get_hotspots / get_obstacles may also lack p_today (09_today_param.sql): same idea.
+let noTimeFns = false, noTodayParam = false;
 const missingFn = (e) => e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function/i.test(e.message || ''));
-async function rpcMap(name, args = {}) {
-  if (useLocal) return curDb().rpc(name, { ...args, p_today: todayOnly() });
+function timeFallback() {
+  if (!noTimeFns) { noTimeFns = true; console.warn('The database has no time machine functions yet (run supabase/15_time_machine_votes.sql). Time machine and "Still there?" are hidden.'); }   // two loads can fail together: warn once
+  tm.disable();
+}
+async function rpcOld(name, args) {
   if (noTodayParam) return curDb().rpc(name, args);
-  const r = await curDb().rpc(name, { ...args, p_today: todayOnly() });
+  const r = await curDb().rpc(name, { ...args, p_today: false });
   if (!missingFn(r.error)) return r;
-  if (!noTodayParam) { noTodayParam = true; console.warn('The database has no p_today parameter yet (run supabase/09_today_param.sql). "Today only" is ignored.'); }   // two loads can fail together: warn once
+  noTodayParam = true; console.warn('The database has no p_today parameter yet (run supabase/09_today_param.sql).');
   return curDb().rpc(name, args);
 }
+async function rpcMap(name, args = {}) {
+  await timeReady;
+  const w = noTimeFns ? null : tm.window();
+  if (w) {
+    const r = await curDb().rpc(name === 'get_hotspots' ? 'get_hotspots_at' : 'get_obstacles_at', { ...args, ...w });
+    if (!missingFn(r.error)) return r;
+    timeFallback();
+  }
+  return rpcOld(name, args);
+}
+// the slider: from the earliest report to today. Changing it reloads the map for that window (debounced inside timemachine.js).
+const tm = initTimeMachine({ $, t: (k, v) => t(k, v), getLang: () => lang, onChange: () => { srcSeq++; hideDetail(); loadHotspots(); }, onToggle: (on) => { if (on) { hideDetail(); closeLayers(false); closeLegend(false); placeTm(); } } });
+function placeTm() {
+  if (tm.box.hidden) return;
+  const r = tm.btn.getBoundingClientRect(), vw = window.innerWidth, w = Math.min(430, vw - 24);
+  tm.box.style.width = w + 'px';
+  tm.box.style.left = Math.max(12, Math.min(r.right - w, vw - w - 12)) + 'px';      // under the button, kept 12 px inside the screen
+  tm.box.style.top = (r.bottom + 8) + 'px';
+}
+window.addEventListener('resize', placeTm);
+let timeReady = Promise.resolve();
+async function loadTimeRange() {
+  if (noTimeFns) return;
+  const seq = srcSeq;
+  try {
+    const { data, error } = await curDb().rpc('get_time_range');
+    if (seq !== srcSeq) return;
+    if (error) { if (missingFn(error)) timeFallback(); else console.warn('get_time_range failed:', error.message); return; }
+    if (!validDay(data)) { console.warn('get_time_range returned', data); return; }
+    tm.setRange(String(data).slice(0, 10), parisToday());
+  } catch (e) { console.warn('get_time_range failed:', e && e.message); }
+}
+const syncTimeRange = () => { timeReady = loadTimeRange(); return timeReady; };
 // Blocked areas (set by the admin, invisible to visitors): kept in memory only, never drawn. The server refuses reports there too (trigger),
 // this just saves the visitor a form. A database that has not run supabase/14_admin.sql has no get_blocked_areas: no areas, warn once.
 let blockedRings = [];
@@ -650,13 +676,14 @@ function setTopic(next) {
   if (next === topic) return;
   topic = next; hideDetail(); document.body.dataset.topic = topic;
   document.querySelectorAll('[data-topic]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.topic === topic)));
-  setHot('hot', emptyFC); setHot('hot2', emptyFC); styleHot(); removeTempPin();
+  setHot('hot', emptyFC); setHot('hot2', emptyFC); styleHot(); chat.restyle(); removeTempPin();
   clearObstacles(); updateObsZoom();
   areaCount = null; renderLegend(); loadHotspots();
 }
 document.querySelectorAll('[data-topic]').forEach((b) => { b.onclick = () => setTopic(b.dataset.topic); });
-setInterval(() => { if (!document.hidden) loadHotspots(); }, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) loadHotspots(); });
+const reloadMap = () => { syncTimeRange(); loadHotspots(); };
+setInterval(() => { if (!document.hidden) reloadMap(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) reloadMap(); });
 
 let detailProps = null;
 function renderDetail() {
@@ -666,9 +693,9 @@ function renderDetail() {
   if (p.emoji) {                                                            // an obstacle
     d.setAttribute('aria-label', t('detail.label'));
     d.innerHTML = `<div><button class="det-x" type="button" id="det-close" aria-label="${t('detail.close')}"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><b><span class="big" aria-hidden="true">${esc(p.emoji)}</span>${esc(obstacleLabel(p.emoji))}</b>` +
-      `<span>${t(n === 1 ? 'detail.reports.one' : 'detail.reports.many', { n })}</span>` +
+      `<span>${countWhen(p, n)}</span>${voteHtml(p, 'spot')}` +
       `</div>`;
-    d.hidden = false; $('det-close').onclick = hideDetail; return;
+    d.hidden = false; $('det-close').onclick = hideDetail; bindVote(); return;
   }
   const tp = p.t || topic, f = (avg < 1.67 ? 0 : avg < 2.34 ? 1 : 2), word = FEEL[tp][f];
   let lines;
@@ -679,10 +706,50 @@ function renderDetail() {
     lines = `<span>${topicLine}</span><span>${t('detail.feel', { f: t('detail.feel.' + word) })}</span>`;
   }
   d.setAttribute('aria-label', t('detail.label'));
-  d.innerHTML = `<div><button class="det-x" type="button" id="det-close" aria-label="${t('detail.close')}"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><b>${t(n === 1 ? 'detail.reports.one' : 'detail.reports.many', { n })}</b>${lines}` +
-    `${commentsHtml(p)}</div>`;
+  d.innerHTML = `<div><button class="det-x" type="button" id="det-close" aria-label="${t('detail.close')}"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button><b>${countWhen(p, n, true)}</b>${lines}` +
+    `${commentsHtml(p)}${voteHtml(p, 'cell')}</div>`;
   d.hidden = false;
   $('det-close').onclick = hideDetail;
+  bindVote();
+}
+// "3 reports here · latest on 09/12/2026 at 13:47": the date and time (Paris) of the latest report in this square or spot, never the age.
+// Only the new database functions send last_at; the old build shows the count alone.
+function countWhen(p, n, inHeading) {
+  const cnt = t(n === 1 ? 'detail.reports.one' : 'detail.reports.many', { n });
+  if (!p.last_at || isNaN(Date.parse(p.last_at))) return cnt;
+  const when = t(n === 1 ? 'detail.when.one' : 'detail.when.last', { d: fmtDate(p.last_at), h: fmtTime(p.last_at, lang) });
+  return inHeading ? `<span class="hd">${cnt}<span class="when"> · ${when}</span></span>` : `${cnt} · ${when}`;
+}
+/* "Still there?": one answer for the square or spot shown. A "No" hides the older reports of that group from the public map (server rule). */
+const votes = new Map();                          // group_key -> { state: 'yes' | 'no' | 'busy', err: i18n key }, kept while the page is open
+function voteHtml(p, kind) {
+  if (!p.group_key || noTimeFns || !tm.available || !tm.atToday()) return '';      // old database, or a past window: nothing to answer
+  const v = votes.get(p.group_key) || {};
+  if (v.state === 'yes') return `<div class="vote"><span class="vthanks" role="status">${t('vote.thanks')}</span></div>`;
+  const off = v.state === 'busy' ? ' disabled' : '';
+  return `<div class="vote" role="group" aria-label="${esc(t('vote.q.' + kind))}"><span class="vq">${t('vote.q.' + kind)}</span>` +
+    `<button class="btn soft" type="button" data-vote="yes"${off}>${t('vote.yes')}</button><button class="btn soft" type="button" data-vote="no"${off}>${t('vote.no')}</button></div>` +
+    (v.err ? `<span class="verr" role="alert">${t(v.err)}</span>` : '');
+}
+function bindVote() { document.querySelectorAll('#detail [data-vote]').forEach((b) => { b.onclick = () => castVote(b.dataset.vote === 'yes'); }); }
+async function castVote(still) {
+  const p = detailProps, key = p && p.group_key;
+  if (!key || (votes.get(key) || {}).state === 'busy') return;
+  if (!consentOk) { openDialog($('consent')); return; }         // same as reporting: accept the consent first
+  votes.set(key, { state: 'busy' }); renderDetail();
+  try {
+    await ensureSession();
+    const { error } = await curDb().rpc('vote_report', { p_group_key: key, p_still: still });
+    if (error) throw new Error((error.code ? error.code + ' ' : '') + error.message);
+    if (still) { votes.set(key, { state: 'yes' }); if (detailProps === p) renderDetail(); return; }
+    votes.delete(key); toast(t('vote.thanks')); hideDetail(); loadHotspots();      // the group disappears from the current view
+  } catch (err) {
+    console.warn('vote_report failed:', err.message);
+    const k = errorKey(err.message);
+    if (k === 'err.session') { authReady = null; supabase && !useLocal && supabase.auth.signOut({ scope: 'local' }).catch(() => {}); }
+    votes.set(key, { err: k });
+    if (detailProps === p) renderDetail();
+  }
 }
 // comments the team approved; the database only sends them for areas that pass the privacy rule
 function commentsHtml(p) {
@@ -703,7 +770,7 @@ function markHot(kind, ref) {
   on.forEach((r) => { if (map.getSource(r.src)) map.setFeatureState({ source: r.src, id: r.id }, { on: true }); });
   markHot.prev = on;
 }
-function showDetail(p) { removeTempPin(); detailProps = p; renderDetail(); }
+function showDetail(p) { removeTempPin(); if (p.group_key && (votes.get(p.group_key) || {}).err) votes.delete(p.group_key); detailProps = p; renderDetail(); }
 function hideDetail() { markHot('sel', null); obsMarkers.forEach((m) => m.getElement().firstChild.classList.remove('sel')); detailProps = null; $('detail').hidden = true; }
 
 /* 3D view: the cube button next to the topics. Off on every visit; the map opens flat. */
@@ -733,7 +800,7 @@ function placeLayers() {
   layersPop.style.top = (r.bottom + 8) + 'px';
   layersPop.style.maxHeight = Math.max(200, window.innerHeight - r.bottom - 20) + 'px';
 }
-function openLayers() { hideDetail(); closeLegend(false); layersPop.hidden = false; layersBtn.setAttribute('aria-expanded', 'true'); placeLayers(); $('layers-close').focus({ preventScroll: true }); }
+function openLayers() { hideDetail(); closeLegend(false); tm.close(); layersPop.hidden = false; layersBtn.setAttribute('aria-expanded', 'true'); placeLayers(); $('layers-close').focus({ preventScroll: true }); }
 function closeLayers(refocus) { if (layersPop.hidden) return; layersPop.hidden = true; layersBtn.setAttribute('aria-expanded', 'false'); if (refocus) layersBtn.focus({ preventScroll: true }); }
 layersBtn.onclick = () => (layersPop.hidden ? openLayers() : closeLayers(true));
 $('layers-close').onclick = () => closeLayers(true);
@@ -765,7 +832,7 @@ function placeLegend() {
   legendPop.style.top = top + 'px';
   legendPop.style.maxHeight = Math.max(160, Math.min(window.innerHeight * 0.55, repTop - top - 12)) + 'px';
 }
-function openLegend() { hideDetail(); closeLayers(false); legendPop.hidden = false; legendBtn.setAttribute('aria-expanded', 'true'); renderLegendPop(); placeLegend(); $('legend-close').focus({ preventScroll: true }); }
+function openLegend() { hideDetail(); closeLayers(false); tm.close(); legendPop.hidden = false; legendBtn.setAttribute('aria-expanded', 'true'); renderLegendPop(); placeLegend(); $('legend-close').focus({ preventScroll: true }); }
 function closeLegend(refocus) { if (legendPop.hidden) return; legendPop.hidden = true; legendBtn.setAttribute('aria-expanded', 'false'); if (refocus) legendBtn.focus({ preventScroll: true }); }
 function closePops() { closeLayers(false); closeLegend(false); }
 legendBtn.onclick = () => (legendPop.hidden ? openLegend() : closeLegend(true));
@@ -1120,6 +1187,7 @@ function errorKey(m = '') {
   return /NOBACKEND/.test(m) ? 'err.nobackend' : /^AUTH$/.test(m) ? 'err.auth'
     : /outside the Vauban/i.test(m) ? 'err.outside'
     : /blocked area/i.test(m) ? 'err.blocked'
+    : /Too many votes/i.test(m) ? 'err.votes'
     : /Too many/i.test(m) ? 'err.toomany'
     : /Not signed in|permission denied|JWT/i.test(m) ? 'err.session'
     : /in the future/i.test(m) ? 'err.future'
@@ -1223,17 +1291,17 @@ $('form').addEventListener('submit', async (e) => {
 });
 
 /* ---------- boot ---------- */
-const chat = initChat({ map, t, getLang: () => lang, $ });
+const chat = initChat({ map, t, getLang: () => lang, getTopic: () => topic, setTopic, $ });
 function renderSource() {
   $('local-badge').hidden = !useLocal;
   $('local-badge').title = t('local.badge.title');
 }
 function refreshData() {
-  srcSeq++; hideDetail();
+  srcSeq++; hideDetail(); noTimeFns = false; tm.disable(); syncTimeRange();
   setHot('hot', emptyFC); setHot('hot2', emptyFC);
   clearObstacles(); areaCount = null; renderCount(); loadHotspots(); loadBlocked();
 }
-const settings = initSettings({ $, t, store, getLang: () => lang, getTodayOnly: todayOnly, setTodayOnly, isLocked: () => !configured, getUseLocal: () => useLocal, getLocalDb,
+const settings = initSettings({ $, t, store, getLang: () => lang, isLocked: () => !configured, getUseLocal: () => useLocal, getLocalDb,
   setUseLocal: (on) => { useLocal = on || !configured; store.set('source', useLocal ? 'local' : 'remote'); authReady = null; renderSource(); loadCategories(); refreshData(); },
   onDataChanged: refreshData });
 const search = initSearch({ map, t, getLang: () => lang, bounds: [[BBOX.w, BBOX.s], [BBOX.e, BBOX.n]], inArea: inVauban, maxZoom: MAX_ZOOM,   // search only inside Vauban
@@ -1259,5 +1327,6 @@ applyStatic(); renderSource(); renderFormTopic(false); initSliders(); renderLege
 setPhase('idle');
 loadCategories();
 loadBlocked();
+syncTimeRange();
 if (!consentOk) { $('consent').hidden = false; } else tour.offer();
 if (!configured) console.info('No Supabase keys: the app uses the local database.');

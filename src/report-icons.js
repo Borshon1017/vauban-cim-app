@@ -65,3 +65,13 @@ export function addAllMapImages(map, ratio) {
 }
 const urls = {};
 export function iconURL(kind, cls) { const k = kind + cls; return urls[k] || (urls[k] = drawIcon(kind, cls, 2).toDataURL()); }
+
+// Sizes of the icons on the map, shared with the chat highlight ring so that it follows the same rules.
+export const ALL_SHIFT = 21, ALL_SCALE = 0.75;      // "All" topic: pixels each icon moves away from the square centre, and its size factor
+export const DIAM = [[3, 40], [15, 52], [60, 72]];  // icon diameter in pixels at zoom 16 for 3 / 15 / 60 reports
+export const ZOOM_K = [[13, 0.42], [14, 0.6], [16, 1]];   // smaller icons when zoomed out, so they pile up less
+// an expression over reports (and zoom) built from a function of the diameter in pixels
+export function hotScaled(k, fn, arr) {
+  const per = (z) => ['interpolate', ['linear'], ['get', 'reports'], ...DIAM.flatMap(([n, d]) => [n, arr ? ['literal', fn(d * k * z)] : fn(d * k * z)])];
+  return ['interpolate', ['linear'], ['zoom'], ...ZOOM_K.flatMap(([zz, z]) => [zz, per(z)])];
+}

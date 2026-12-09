@@ -84,6 +84,14 @@ _ID = re.compile(r"\b(?:s[0-9a-f]{5,8}|(?:lamp|sig|cross|bench|bus|park|tree|bld
 _IDS_LINE = re.compile(r"show_on_map|\bids?\s*[:=]", re.I)
 
 
+def _tidy(text: str) -> str:
+    """The model likes French typography: narrow no-break spaces (U+202F) between every word of an address, no-break hyphens.
+    Shown in a chat bubble they squeeze words together ("31RueColson") and stop lines from wrapping. Keep a no-break space only
+    before : ; ! ? and %, where French wants it, and use plain spaces elsewhere. Also drop the two trailing spaces of markdown line breaks."""
+    text = re.sub("[\u202f\u00a0]+(?![:;!?%»])", " ", text).replace("\u2011", "-")
+    return re.sub(r"[ \t]+\n", "\n", text)
+
+
 def _rescue_ids(ctx: Context, text: str) -> str:
     """Safety net: the model sometimes writes `show_on_map ids: [...]` in its answer instead of calling the tool.
     Highlight those ids server-side (if no highlight was made) and remove them from the text."""
@@ -139,6 +147,6 @@ def run(model: ChatModel, ctx: Context, question: str, history: list[dict] | Non
     if not text:
         text = "Sorry, I could not put an answer together. Try asking in a different way." if lang == "en" \
             else "Désolé, je n’ai pas réussi à répondre. Essaie de reformuler ta question."
-    text = _rescue_ids(ctx, text)
+    text = _tidy(_rescue_ids(ctx, text))
     features = [ctx.seen[i] for i in ctx.highlight if i in ctx.seen]
     return Answer(text, {"type": "FeatureCollection", "features": features}, list(ctx.sources.values()), steps)

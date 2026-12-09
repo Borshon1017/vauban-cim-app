@@ -33,6 +33,8 @@
       <symbol id="i-sunset" viewBox="0 0 24 24"><path d="M6 18a6 6 0 0 1 12 0M3 18h18M12 9V3M9.500 6.500 12 9l2.500-2.500"/></symbol>
       <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.500 14.500A8 8 0 1 1 9.500 4.500a6.500 6.500 0 0 0 10 10Z"/><path d="M18 3v4M16 5h4"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4.5h4.5M12 7.5V12l3 2"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2Z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></symbol>
@@ -84,6 +86,7 @@
     </div>
     <button id="btn-3d" class="round" type="button" aria-pressed="false" data-i18n-aria="btn.3d.label"><svg class="ic" aria-hidden="true"><use href="#i-cube"/></svg></button>
     <button id="btn-layers" class="round" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="layers-pop" data-i18n-aria="btn.layers.label"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></button>
+    <button id="btn-tm" class="round" type="button" hidden aria-haspopup="dialog" aria-expanded="false" aria-controls="tm" data-i18n-aria="tm.label" data-i18n-title="tm.label"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></button>
     </div>
     <button id="legend" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="legend-pop">
       <span class="sr-only" data-i18n="legend.label"></span>
@@ -95,6 +98,15 @@
       <small id="count"></small></span>
       <span class="lg-chev" aria-hidden="true"><svg class="ic"><use href="#i-chev"/></svg></span>
     </button>
+    <div id="tm" class="tm" role="dialog" data-i18n-aria="tm.label" hidden>
+      <button id="tm-date" class="tm-date" type="button"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span id="tm-date-t"></span>
+        <input id="tm-day" type="date" tabindex="-1" aria-label="Jour"></button>
+      <div class="tm-mid"><span id="tm-label" class="tm-label" aria-live="polite"></span>
+        <div class="tm-track"><span class="tm-rail" aria-hidden="true"><span id="tm-fill" class="tm-fill"></span></span>
+          <input id="tm-lo" type="range" min="0" max="48" step="1" value="0" aria-label="Début">
+          <input id="tm-hi" type="range" min="0" max="48" step="1" value="48" aria-label="Fin"></div></div>
+      <button id="tm-close" class="tm-x" type="button"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
     <p id="local-badge" class="local-badge" hidden><span data-i18n="local.badge"></span></p>
   </div>
 
@@ -317,8 +329,8 @@
         <fieldset>
           <legend><span data-i18n="age.legend">Ta tranche d’âge</span> <em aria-hidden="true">*</em></legend>
           <div class="segmented" id="ages">
-            <label><input type="radio" name="age" value="under_18"><span data-i18n="age.under_18">Moins de 18 ans</span></label>
-            <label><input type="radio" name="age" value="18_25"><span data-i18n="age.18_25">18–25 ans</span></label>
+            <label><input type="radio" name="age" value="under_18"><span data-i18n="age.under_18">Moins de 15 ans</span></label>
+            <label><input type="radio" name="age" value="18_25"><span data-i18n="age.18_25">15–25 ans</span></label>
             <label><input type="radio" name="age" value="26_plus"><span data-i18n="age.26_plus">26 ans et +</span></label>
           </div>
         </fieldset>
@@ -372,6 +384,7 @@
           <li data-i18n-html="consent.l1"></li>
           <li data-i18n-html="consent.l2"></li>
           <li data-i18n-html="consent.l3"></li>
+          <li data-i18n-html="consent.l4"></li>
         </ul>
         <label class="check"><input type="checkbox" id="c-age"> <span data-i18n-html="consent.age"></span></label>
         <label class="check"><input type="checkbox" id="c-ok"> <span><span data-i18n="consent.ok"></span> <button type="button" class="link inline" id="c-more" data-i18n="consent.more"></button></span></label>
@@ -448,12 +461,6 @@
           <p class="muted hint" id="loc-msg" role="status"></p>
           <p class="muted hint" data-i18n="local.format.link"></p>
         </div>
-      </fieldset>
-
-      <fieldset class="src">
-        <legend data-i18n="settings.map.legend">Signalements affichés</legend>
-        <label class="switch"><input type="checkbox" id="set-today" role="switch"><span class="sw-box" aria-hidden="true"></span><span class="sw-tx" data-i18n="settings.today.label"></span></label>
-        <p class="muted hint" id="today-note"></p>
       </fieldset>
 
       <details id="byo" class="srv" hidden>

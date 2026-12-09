@@ -42,6 +42,10 @@ export const ART = {
     [3, 9, 19].map((n, i) => `<text class="tc a n${i}" x="116" y="57">${t('count.areas.many', { n })}</text>`).join('') +
     patch(228, 6, 92, 98) + circ(256, 32, 13, 'r', 'u1') + circ(298, 56, 12, 'y', 'u4') + circ(262, 84, 11, 'g', 'u7') + '</svg>',
 
+  tm: (t) => NS + '<g transform="translate(48 55)"><g class="a p0"><circle r="27" class="w bd"/><circle r="12" class="st"/><path class="st" d="M0-6V0l5 3"/></g></g>' + rp(48, 55, 32, 'r1') +
+    '<g class="a p2"><rect class="w bd" x="90" y="22" width="222" height="66" rx="16"/><rect class="w bd" x="100" y="34" width="72" height="42" rx="12"/><rect class="ln" x="112" y="50" width="48" height="8" rx="4"/>' +
+    `<text class="tx l" x="184" y="42">${t('tm.allday')}</text><rect class="ln" x="184" y="56" width="110" height="6" rx="3"/><rect class="k" x="214" y="56" width="50" height="6" rx="3"/></g></svg>`,
+
   circles: () => NS + bg() + circ(30, 28, 9, 'g') + circ(140, 92, 9, 'r') +
     '<g class="a p0"><rect x="42" y="14" width="84" height="84" rx="10" class="sq"/></g>' + circ(84, 56, 22, 'y', 'p1') +
     ['3', '7', '12'].map((n, i) => `<text class="tx wt big a n${i}" x="84" y="61">${n}</text>`).join('') +

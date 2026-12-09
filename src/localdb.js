@@ -3,8 +3,10 @@
 //
 // What it mirrors from the server (keep both in step):
 //  - rpc('submit_feedback'), rpc('submit_obstacle'), rpc('get_hotspots'), rpc('get_obstacles'), the categories list
+//  - rpc('get_time_range'), rpc('get_hotspots_at'), rpc('get_obstacles_at'), rpc('vote_report'): the time machine and the "Still there?" votes
+//    (supabase/15_time_machine_votes.sql). Group keys, the hide rule and the limits are the same; the IP check does not exist here.
 //  - checks: Vauban area, topic/answers shape, consent version, rate limit per hour, "remembered" date rules
-//  - public map rules: a square of ~50 m shows from the first report (k_threshold 1), the square carries no age or time,
+//  - public map rules: a square of ~50 m shows from the first report (k_threshold 1), the pop-up shows the date and time of the latest report, never an age,
 //    comments show right away (no team to review them here). Like the server's p_today / private.settings 'map_today_only',
 //    get_hotspots and get_obstacles take p_today (default false): true limits the map to reports sent today (Europe/Paris day);
 //    false = all reports, obstacles keep their 30-day window. The switch lives in Settings (main.js), not here.
@@ -22,7 +24,8 @@ import { isAllowedEmoji } from './emoji-allow.js';
 
 export const SETTINGS = {                          // mirrors private.settings (new rules: k 1, today only)
   k_threshold: 1, grid_m: 50, max_per_hour: 20, max_past_days: 365, comments_auto_approve: 1,
-  obstacles_auto_approve: 1, obstacle_grid_m: 10, max_obstacles_per_hour: 10, obstacle_days: 30, map_today_only: 0
+  obstacles_auto_approve: 1, obstacle_grid_m: 10, max_obstacles_per_hour: 10, obstacle_days: 30, map_today_only: 0,
+  vote_no_hide: 1, vote_no_per_hour: 1, vote_yes_per_hour: 20      // "Still there?" votes (supabase/15_time_machine_votes.sql)
 };
 const TZ = 'Europe/Paris';
 const MAX_ROWS = 20000;
@@ -51,7 +54,7 @@ export function fromL93(x, y) {
 export function snap(lon, lat, g) {
   const [x, y] = toL93(lon, lat), cx = Math.round(x / g), cy = Math.round(y / g);
   const [clon, clat] = fromL93(cx * g, cy * g);
-  return { key: cx + ':' + cy, lon: +clon.toFixed(7), lat: +clat.toFixed(7) };
+  return { key: cx + ':' + cy, x: Math.round(cx * g), y: Math.round(cy * g), lon: +clon.toFixed(7), lat: +clat.toFixed(7) };   // x, y: Lambert-93 metres of the grid point (used by the group keys)
 }
 
 /* ---------- Paris time ---------- */
@@ -102,7 +105,7 @@ function idbStore() {
 
 /* ---------- the database ---------- */
 export function createLocalDb({ store, demoUrl } = {}) {
-  let state = { meta: { seeded: false }, feedback: [], obstacles: [] };
+  let state = { meta: { seeded: false }, feedback: [], obstacles: [], votes: [] };
   let persistent = true;
   const idb = idbStore();
   const kv = { get(k) { try { return store ? store.get(k) : null; } catch { return null; } }, set(k, v) { try { store && store.set(k, v); } catch { /* blocked */ } } };
@@ -129,12 +132,12 @@ export function createLocalDb({ store, demoUrl } = {}) {
   };
   async function resetDemo() {
     const d = await seedDemo();
-    state = { meta: { seeded: true }, feedback: d.feedback, obstacles: d.obstacles };
+    state = { meta: { seeded: true }, feedback: d.feedback, obstacles: d.obstacles, votes: [] };
     await persist();
   }
 
   const ready = (async () => {
-    try { const raw = await idb.get('db'); if (raw) { const o = JSON.parse(raw); if (o && Array.isArray(o.feedback) && Array.isArray(o.obstacles)) state = { meta: o.meta || { seeded: true }, feedback: o.feedback, obstacles: o.obstacles }; } }
+    try { const raw = await idb.get('db'); if (raw) { const o = JSON.parse(raw); if (o && Array.isArray(o.feedback) && Array.isArray(o.obstacles)) state = { meta: o.meta || { seeded: true }, feedback: o.feedback, obstacles: o.obstacles, votes: Array.isArray(o.votes) ? o.votes : [] }; } }
     catch { persistent = false; }
     // first use, or only demo rows from an earlier day: start from today's demo data (a person's own rows are never replaced)
     if ((!state.meta.seeded && allRows().length === 0) || staleDemo()) await resetDemo();
@@ -304,6 +307,91 @@ export function createLocalDb({ store, demoUrl } = {}) {
       properties: { emoji: g.emoji, reports: g.reports, last_at: new Date(g.last).toISOString() } })) };
   }
 
+
+  /* ----- time machine, "Still there?" votes (supabase/15_time_machine_votes.sql) ----- */
+  // group keys: 'safety:703300:7059650' (square, grid_m) and 'spot:703305:7059655:<emoji without U+FE0F>' (obstacle grid + emoji)
+  const noVs = (e) => String(e).replace(/️/g, '');
+  const cellKey = (topic, c) => `${topic}:${c.x}:${c.y}`;
+  const spotKey = (emoji, c) => `spot:${c.x}:${c.y}:${noVs(emoji)}`;
+  // hidden when enough "No" votes made at or before tTo came AFTER the report happened (a past window ignores later votes)
+  const hidden = (r, key, tTo) => state.votes.filter((v) => v.group_key === key && v.still === false && Date.parse(v.created_at) <= tTo && Date.parse(v.created_at) > Date.parse(r.occurred_at)).length >= SETTINGS.vote_no_hide;
+  const inWindow = (r, from, to) => { const o = Date.parse(r.occurred_at); return (from == null || o >= from) && o <= to; };
+  const ms = (v, dflt) => { if (v == null) return dflt; const n = Date.parse(v); if (isNaN(n)) fail('Invalid time'); return n; };
+
+  function getTimeRange() {
+    const all = [...state.feedback, ...state.obstacles].filter((r) => r.status !== 'rejected').map((r) => Date.parse(r.occurred_at)).filter((n) => !isNaN(n));
+    return parisDay(all.length ? Math.min(...all) : Date.now());
+  }
+
+  function getHotspotsAt(topic, pFrom, pTo) {
+    const from = ms(pFrom, null), to = ms(pTo, Date.now()), tp = topic || 'safety', cells = new Map();
+    for (const r of state.feedback) {
+      if (r.status !== 'approved' || r.topic !== tp || !inWindow(r, from, to)) continue;
+      const [lon, lat] = r.geom.coordinates;
+      if (!inVauban(lon, lat)) continue;
+      const c = snap(lon, lat, SETTINGS.grid_m), key = cellKey(tp, c);
+      if (hidden(r, key, to)) continue;
+      let g = cells.get(key); if (!g) cells.set(key, (g = { c, key, rows: [] })); g.rows.push(r);
+    }
+    const features = [];
+    for (const { c, key, rows } of cells.values()) {
+      if (new Set(rows.map((r) => r.session_id)).size < SETTINGS.k_threshold) continue;
+      const avg = (xs) => xs.reduce((s, v) => s + v, 0) / xs.length;
+      const counts = rows.map((r) => r.answers && r.answers.count).filter((v) => typeof v === 'number');
+      const diffs = rows.map((r) => r.answers && r.answers.difficulty).filter((v) => typeof v === 'number');
+      const tally = {}; rows.forEach((r) => { tally[r.category] = (tally[r.category] || 0) + 1; });
+      const top = Object.keys(tally).sort((x, y) => tally[y] - tally[x] || (x < y ? -1 : 1))[0];
+      const comments = rows.filter((r) => r.comment_status === 'approved' && r.improvement).sort((x, y) => (x.created_at < y.created_at ? 1 : -1)).slice(0, 3).map((r) => r.improvement);
+      const times = rows.map((r) => Date.parse(r.occurred_at));
+      features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [c.lon, c.lat] }, properties: {
+        reports: rows.length, avg_score: round(avg(rows.map((r) => r.score)), 2), top_category: top,
+        avg_count: counts.length ? Math.round(avg(counts)) : null, avg_difficulty: diffs.length ? round(avg(diffs), 1) : null, comments,
+        group_key: key, last_at: new Date(Math.max(...times)).toISOString(), first_at: new Date(Math.min(...times)).toISOString() } });
+    }
+    return { type: 'FeatureCollection', features };
+  }
+
+  function getObstaclesAt(pFrom, pTo) {
+    const from = ms(pFrom, null), to = ms(pTo, Date.now()), cells = new Map();
+    for (const r of state.obstacles) {
+      if (r.status !== 'approved' || !inWindow(r, from, to)) continue;
+      if (Date.parse(r.occurred_at) <= to - SETTINGS.obstacle_days * 86400000) continue;      // 30 days counted back from the end of the window
+      const [lon, lat] = r.geom.coordinates;
+      if (!inVauban(lon, lat)) continue;
+      const c = snap(lon, lat, SETTINGS.obstacle_grid_m), gk = spotKey(r.emoji, c);
+      if (hidden(r, gk, to)) continue;
+      const key = c.key + '|' + r.emoji;
+      let g = cells.get(key); if (!g) cells.set(key, (g = { c, emoji: r.emoji, gk, reports: 0, last: 0, first: Infinity }));
+      const o = Date.parse(r.occurred_at); g.reports++; g.last = Math.max(g.last, o); g.first = Math.min(g.first, o);
+    }
+    const list = [...cells.values()].sort((x, y) => y.last - x.last).slice(0, 500);
+    return { type: 'FeatureCollection', features: list.map((g) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [g.c.lon, g.c.lat] },
+      properties: { emoji: g.emoji, reports: g.reports, last_at: new Date(g.last).toISOString(), first_at: new Date(g.first).toISOString(), group_key: g.gk } })) };
+  }
+
+  // same checks as public.vote_report (the IP part does not exist here). Returns true when recorded, false for a repeat within 24 h.
+  async function voteReport(a) {
+    const key = a.p_group_key, still = a.p_still, now = Date.now();
+    if (typeof still !== 'boolean') fail('Invalid vote');
+    if (typeof key !== 'string' || key.length > 60 || /[\u0000-\u001f<>&"']/.test(key)) fail('Invalid group');
+    let kind, topic = null, found = false;
+    const m1 = /^(safety|crowd):(-?\d{1,9}):(-?\d{1,9})$/.exec(key), m2 = /^spot:(-?\d{1,9}):(-?\d{1,9}):(.{1,12})$/u.exec(key);
+    if (m1) {
+      kind = 'cell'; topic = m1[1];
+      found = state.feedback.some((r) => { if (r.status !== 'approved' || r.topic !== topic) return false; const [lon, lat] = r.geom.coordinates; return inVauban(lon, lat) && cellKey(topic, snap(lon, lat, SETTINGS.grid_m)) === key; });
+    } else if (m2) {
+      kind = 'spot';
+      found = state.obstacles.some((r) => { if (r.status !== 'approved') return false; const [lon, lat] = r.geom.coordinates; return inVauban(lon, lat) && spotKey(r.emoji, snap(lon, lat, SETTINGS.obstacle_grid_m)) === key; });
+    } else fail('Invalid group');
+    if (!found) fail('Invalid group');
+    if (state.votes.some((v) => v.session_id === sid && v.group_key === key && Date.parse(v.created_at) > now - 24 * HOUR)) return false;
+    const mine = state.votes.filter((v) => v.session_id === sid && v.still === still && Date.parse(v.created_at) > now - HOUR).length;
+    if (mine >= (still ? SETTINGS.vote_yes_per_hour : SETTINGS.vote_no_per_hour)) fail('Too many votes');
+    state.votes.push({ id: uuid(), group_key: key, kind, topic, still, session_id: sid, created_at: new Date(now).toISOString() });
+    await persist();
+    return true;
+  }
+
   // blocked areas are set by the admin on the server; locally there are none. In dev only, a test can inject some:
   // localStorage 'dev-blocked' = JSON [[ [lng,lat], ... ], ...] (one ring per area).
   function blockedAreas() {
@@ -315,7 +403,8 @@ export function createLocalDb({ store, demoUrl } = {}) {
   }
 
   const FUNCS = { submit_feedback: submitFeedback, submit_obstacle: submitObstacle, get_hotspots: (a) => getHotspots(a.p_topic, a.p_today), get_obstacles: (a) => getObstacles(a.p_today),
-    get_blocked_areas: () => blockedAreas() };
+    get_blocked_areas: () => blockedAreas(),
+    get_time_range: () => getTimeRange(), get_hotspots_at: (a) => getHotspotsAt(a.p_topic, a.p_from, a.p_to), get_obstacles_at: (a) => getObstaclesAt(a.p_from, a.p_to), vote_report: voteReport };
   // same shape as supabase.rpc(): resolves { data, error } and never rejects
   async function rpc(name, args = {}) {
     await ready;

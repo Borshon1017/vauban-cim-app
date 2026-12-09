@@ -19,6 +19,7 @@ const STEPS = [
   { id: 'circles', target: null, clear: true },
   { id: '3d',      target: '#btn-3d' },
   { id: 'layers',  target: '#btn-layers' },
+  { id: 'tm',      target: '#btn-tm' },                   // skipped while the button is hidden (no time-machine SQL): usable() finds no visible target
   { id: 'ctrl',    target: ['.ctrl-locate', '.maplibregl-ctrl-zoom-in', '.compass-group'], group: true, body: (t) => t(window.matchMedia('(max-width: 700px)').matches ? 'tour.ctrl.d.phone' : 'tour.ctrl.d') },
   { id: 'lang',    target: '#lang' },
   { id: 'chat',    target: '#btn-chat' },

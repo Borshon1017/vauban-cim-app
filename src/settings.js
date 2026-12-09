@@ -1,12 +1,11 @@
-// Settings dialog: data source (server or local database), local-data tools (export, import, reset) and the
-// "show only today's reports" switch. In local development (npm run dev) a "Configure servers" section is added by
+// Settings dialog: data source (server or local database) and local-data tools (export, import, reset). In local development (npm run dev) a "Configure servers" section is added by
 // dev-servers.js; the production build does not contain it.
 
 import { initByoKey } from './byo-key.js';
 
 const MAX_FILE = 20 * 1024 * 1024;
 
-export function initSettings({ $, t, getLang, store, isLocked, getUseLocal, setUseLocal, getLocalDb, getTodayOnly, setTodayOnly, onDataChanged }) {
+export function initSettings({ $, t, getLang, store, isLocked, getUseLocal, setUseLocal, getLocalDb, onDataChanged }) {
   let msg = { local: null };                          // { key, vars, kind } so texts follow the language
   let dev = null;                                     // the dev-only servers section (npm run dev)
 
@@ -47,8 +46,6 @@ export function initSettings({ $, t, getLang, store, isLocked, getUseLocal, setU
     $('set-local').checked = local; $('set-local').disabled = lock;
     $('src-note').textContent = lock ? t('settings.source.locked') : t(local ? 'settings.source.on' : 'settings.source.off');
     $('local-tools').hidden = !local;
-    $('set-today').checked = getTodayOnly();
-    $('today-note').textContent = t(getTodayOnly() ? 'settings.today.on' : 'settings.today.off');
     renderMsgs(); renderStats();
     byo.render();
     if (dev) dev.render();
@@ -56,7 +53,6 @@ export function initSettings({ $, t, getLang, store, isLocked, getUseLocal, setU
 
   /* ---------- source ---------- */
   $('set-local').addEventListener('change', () => { setUseLocal($('set-local').checked); render(); });
-  $('set-today').addEventListener('change', () => { setTodayOnly($('set-today').checked); render(); onDataChanged(); });
 
   /* ---------- local data tools ---------- */
   function download(name, text, type) {

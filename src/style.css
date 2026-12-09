@@ -465,9 +465,10 @@ legend em{color:var(--tc)}
 .chat-head h2{font-size:21px;line-height:1.1;margin:0}
 .chat-x{width:40px;height:40px;border:0;border-radius:12px;background:var(--wash);color:var(--ink);display:grid;place-items:center;padding:0}
 .chat-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:6px 2px 10px}
-.msg{max-width:88%;padding:10px 13px;border-radius:18px;font-size:15px;line-height:1.42;overflow-wrap:anywhere}
-.msg p{margin:0}.msg p+p,.msg p+ul,.msg ul+p{margin-top:6px}
-.msg ul{margin:4px 0 0;padding-left:18px;display:grid;gap:3px}
+.msg{max-width:88%;font-weight:500;padding:10px 13px;border-radius:18px;font-size:15px;line-height:1.42;overflow-wrap:anywhere}
+.msg p{margin:0}.msg p+p,.msg p+ul,.msg ul+p,.msg p+ol,.msg ol+p,.msg ul+ul,.msg ol+ol{margin-top:6px}
+.msg ul,.msg ol{margin:4px 0 0;padding-left:20px;display:grid;gap:3px}
+.msg b{font-weight:750}
 .msg.user{align-self:flex-end;background:var(--ink);color:var(--paper);border-bottom-right-radius:6px}
 .msg.assistant{align-self:flex-start;background:var(--wash);color:var(--ink);border-bottom-left-radius:6px}
 .msg.intro{background:transparent;color:var(--ink-2);padding-left:2px;max-width:100%}
@@ -906,9 +907,10 @@ body[data-phase]:not([data-phase="idle"]) .local-badge{visibility:hidden}
   .seg.topic{width:100%}
   .seg.topic button{height:40px;font-size:13.5px}
   .seg{padding:3px}
-  #btn-3d,#btn-layers{position:fixed;right:max(12px,env(safe-area-inset-right,0px));z-index:4}
+  #btn-3d,#btn-layers,#btn-tm{position:fixed;right:max(12px,env(safe-area-inset-right,0px));z-index:4}
   #btn-3d{top:calc(env(safe-area-inset-top,0px) + 114px)}
   #btn-layers{top:calc(env(safe-area-inset-top,0px) + 166px)}
+  #btn-tm{top:calc(env(safe-area-inset-top,0px) + 218px)}
   button#legend{max-width:calc(100% - 64px);padding:3px 5px 3px 10px;font-size:12px;border-radius:14px}
   #legend small{font-size:12px}
   #legend span{gap:5px}
@@ -1025,3 +1027,42 @@ body[data-topic="all"] .obs-marker{width:34px;height:34px;font-size:19px}
 #pickbar #pick-title{padding-right:44px;font-size:22px;line-height:1.2;font-weight:750}
 #pickbar #pick-help{padding-right:0;font-weight:500;font-size:14.5px;color:var(--ink-2);margin-bottom:6px}
 #pickbar .row .btn{min-height:54px;font-size:17px}
+
+/* time machine: a round clock button opens a small glass panel: a day (native date picker) and a two-handle time-of-day slider */
+.tm{position:fixed;z-index:7;display:flex;align-items:center;gap:10px;box-sizing:border-box;padding:8px 8px 8px 10px;border-radius:18px;font-size:13px;font-weight:600;color:var(--ink);
+  background:linear-gradient(135deg,var(--glint,transparent),transparent 45%),var(--glass-sheet,var(--glass));border:1px solid var(--glass-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),var(--shadow-2);-webkit-backdrop-filter:blur(28px) saturate(190%);backdrop-filter:blur(28px) saturate(190%);animation:rise .2s ease both}
+.tm[hidden]{display:none}
+body[data-phase]:not([data-phase="idle"]) .tm{display:none}
+#btn-tm[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.tm-date{position:relative;flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);font:650 14px/1 var(--f-body);white-space:nowrap;cursor:pointer;overflow:hidden}
+.tm-date .ic{width:18px;height:18px;flex:none}
+.tm-date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;margin:0;font-size:16px}
+.tm-date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.tm-date:focus-within{outline:3px solid var(--cobalt);outline-offset:2px}
+.tm-mid{flex:1;min-width:0;display:grid}
+.tm-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;padding-left:2px}
+.tm-x{flex:none;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--wash);color:var(--ink);padding:0}
+.tm-x .ic{width:16px;height:16px}
+.tm-track{position:relative;height:28px;min-width:120px}
+.tm-rail{position:absolute;left:12px;right:12px;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:rgba(14,27,42,.16)}
+.tm-fill{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--tc,var(--cobalt))}
+.tm-track input{position:absolute;left:0;top:0;width:100%;height:28px;margin:0;padding:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none;touch-action:none}
+.tm-track input::-webkit-slider-runnable-track{background:none;height:28px;border:0}
+.tm-track input::-moz-range-track{background:none;height:28px;border:0}
+.tm-track input::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;appearance:none;width:24px;height:24px;margin-top:2px;border-radius:50%;background:#fff;border:2px solid var(--tc,var(--cobalt));box-shadow:0 1px 4px rgba(14,27,42,.3);cursor:grab}
+.tm-track input::-moz-range-thumb{pointer-events:auto;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--tc,var(--cobalt));box-shadow:0 1px 4px rgba(14,27,42,.3);cursor:grab}
+.tm-track input:focus-visible{outline:none}
+.tm-track input:focus-visible::-webkit-slider-thumb{outline:3px solid var(--cobalt);outline-offset:2px}
+.tm-track input:focus-visible::-moz-range-thumb{outline:3px solid var(--cobalt);outline-offset:2px}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tm{background:var(--paper)}}
+@media (max-width:420px){.tm{gap:6px;padding:8px 6px 8px 8px}.tm-date{padding:0 9px;font-size:13px}}
+
+/* pop-up: date of the latest report, "Still there?" */
+.detail b .hd{display:block;color:inherit;font-size:inherit}
+.detail b .when{color:var(--ink-2);font-size:14px;font-weight:500}
+.detail .vote{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}
+.detail .vote .vq{flex:1 1 auto;color:var(--ink);font-weight:650}
+.detail .vote .btn{min-height:40px;padding:0 20px;font-size:15px}
+.detail .vthanks{color:#16794c;font-weight:650}
+.detail .verr{color:#b3261e;font-weight:600;font-size:13.5px}
