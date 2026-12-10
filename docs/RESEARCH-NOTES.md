@@ -14,7 +14,7 @@ Spots (obstacles) are now called Spots and only accept emojis from a fixed list.
 
 ## 2026-11-28, later the same day
 
-The Safety answers are one direct feeling (`answers.feeling`: 1 unpleasant, 2 neutral, 3 pleasant, which is the score) plus the list of noticed items (`answers.notice`; the first one becomes the category). The per-item ratings are gone from the form, and the server still accepts the old `answers.problems` shape.
+The Safety answers are one direct feeling (`answers.feeling`: 1 unpleasant, 2 neutral, 3 pleasant, which is the score) plus the list of noticed items (`answers.notice`; the first one becomes the category). The per-item ratings are gone from the form. The server still accepts the old `answers.problems` shape.
 
 The middle Crowd level is renamed Moderate (it was Lively), still stored as 50. The three levels show the people within about 20 m: fewer than 10 (stored 5), 10 to 50 (stored 50), more than 50 (stored 150).
 
@@ -28,7 +28,7 @@ The consent text is version v6.
 
 Visitors can answer "Still there?" (Yes or No) on a report. These votes are kept in their own table (`private.report_votes`, from `supabase/15_time_machine_votes.sql`). A "No" hides the older reports of that place from the public map, but the report rows stay in the database unchanged.
 
-The team can delete single reports from the admin view, and drawing a blocked area there deletes the reports inside it by default. Those rows are gone from the data.
+The team can delete single reports from the admin view. Drawing a blocked area there deletes the reports inside it by default. Those rows are gone from the data.
 
 ## Demo and test rows
 

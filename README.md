@@ -5,7 +5,7 @@
 # Vauban GO
 
 A participatory map of the Vauban-Esquermes neighbourhood in Lille.<br>
-People mark places and say how they feel there: how pleasant, how busy, and what they notice.
+People mark a place and say how pleasant or busy it feels.
 
 [Open the live app](https://vaubango.netlify.app) · [Quick start](#quick-start-local-mode) · [Use your own database](#use-your-own-database) · [AI assistant](#ai-assistant-optional)
 
@@ -28,7 +28,7 @@ People mark places and say how they feel there: how pleasant, how busy, and what
 
 <p align="center"><img src="docs/images/chat.png" width="640" alt="The AI assistant answering a question and highlighting places on the map"><br><sub>Ask the map (AI assistant)</sub></p>
 
-Vauban GO is a student project at JUNIA for NextGenMobility, a research project on how young people get around the city. The app is phone-first, in French by default with an English switch, and needs no account. The public version runs at [vaubango.netlify.app](https://vaubango.netlify.app).
+Vauban GO is a student project at JUNIA for NextGenMobility, a research project on how young people get around the city. The app is made for phones and needs no account. It opens in French and has an English switch. The public version runs at [vaubango.netlify.app](https://vaubango.netlify.app).
 
 ## Contents
 
@@ -95,7 +95,7 @@ npm run dev
 
 Open the address it prints (usually http://localhost:5173). To try it on your phone, open the "Network" address while the phone is on the same Wi-Fi.
 
-That's all. With no config file the app starts in local mode, with demo reports already on the map.
+With no config file the app starts in local mode. Demo reports are already on the map.
 
 ## Local mode or database mode
 
@@ -103,7 +103,7 @@ By default the app downloaded from GitHub runs in local mode. It switches to you
 
 | | Local mode (default) | Database mode |
 |---|---|---|
-| When | No `.env` file, or the database lines are empty | `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are filled in |
+| When | No `.env` file or empty database lines | `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are filled in |
 | Where reports go | Your browser only (IndexedDB) | Your Supabase database |
 | Who sees them | Only you, on this browser | Everyone who opens the app |
 | Demo data | Built in, dated from the start of data collection to today | Optional SQL file |
@@ -131,14 +131,11 @@ VITE_AGENT_URL=http://localhost:8000
 
 Restart `npm run dev` after you change it. The file is in `.gitignore`, so your keys stay on your computer.
 
-Two rules:
-
-- Use the Supabase anon (publishable) key only. Never the service_role or secret key: anything starting with `VITE_` ends up in the public website.
-- That is also why the AI key is called `LLM_API_KEY` and not `VITE_...`: only the assistant server reads it.
+Use the Supabase anon (publishable) key only, never the service_role or secret key. Anything starting with `VITE_` ends up in the public website. That is also why the AI key is called `LLM_API_KEY`: only the assistant server reads it.
 
 ## Use your own database
 
-About 10 minutes, all in the browser.
+This takes about 10 minutes in the browser.
 
 1. Create a free project on [supabase.com](https://supabase.com). Pick an EU region and keep the database password somewhere safe.
 2. Turn on anonymous sign-ins: Authentication → Sign In / Providers → Allow anonymous sign-ins.
@@ -159,7 +156,7 @@ About 10 minutes, all in the browser.
 4. Copy the Project URL and the anon key from Project Settings → API.
 5. Paste them into `.env` (see [The config file](#the-config-file)) and restart `npm run dev`. New reports now go to your database.
 
-If many phones will use the app on the same Wi-Fi (a class, a presentation), raise the anonymous sign-in limit under Authentication → Rate Limits, or people get blocked.
+If many phones will use the app on the same Wi-Fi (a class, a presentation), raise the anonymous sign-in limit under Authentication → Rate Limits. Otherwise people get blocked.
 
 > [!TIP]
 > Demo reports added with `16_demo_presentation.sql` show on the public map. Remove them afterwards with
@@ -170,8 +167,8 @@ If many phones will use the app on the same Wi-Fi (a class, a presentation), rai
 The chat button opens an assistant that answers questions about the neighbourhood from the public map data and highlights the places it talks about. It is a small Python server in [`agent/`](agent/) that calls an LLM with tool calling. By default it uses Groq's free tier (`openai/gpt-oss-120b`).
 
 1. Get a free key at [console.groq.com/keys](https://console.groq.com/keys).
-2. Put it in `.env` as `LLM_API_KEY`, and set `VITE_AGENT_URL=http://localhost:8000`.
-3. Install [uv](https://docs.astral.sh/uv/) (`brew install uv` on a Mac, or see its site) and start the assistant in a second terminal:
+2. Put it in `.env` as `LLM_API_KEY`. Set `VITE_AGENT_URL=http://localhost:8000` in the same file.
+3. Install [uv](https://docs.astral.sh/uv/) (`brew install uv` on a Mac). Then start the assistant in a second terminal:
 
    ```bash
    cd agent
@@ -189,17 +186,17 @@ Other providers (Mistral, Cerebras, OpenAI, OpenRouter), limits and tests are de
 
 The admin view lets the team delete single reports and draw blocked areas, for example a private courtyard where nobody should report. It needs database mode.
 
-1. In Supabase, create the admin account: Authentication → Users → Add user, with an email and a password, and tick Auto confirm.
-2. Open [`supabase/14_admin.sql`](supabase/14_admin.sql), replace `YOUR_ADMIN_EMAIL@example.com` with that email, and run it.
+1. In Supabase, create the admin account: Authentication → Users → Add user. Give it an email and a password and tick Auto confirm.
+2. Open [`supabase/14_admin.sql`](supabase/14_admin.sql), replace `YOUR_ADMIN_EMAIL@example.com` with that email. Then run it.
 3. In the app, type `/adminview` in the search box and press Enter, then log in.
 
-Drawing a blocked area deletes the reports already inside it, and new reports there are refused.
+Drawing a blocked area deletes the reports already inside it. New reports there are refused.
 
 ## Map data
 
 The layers in `public/data/` (buildings, trees, lamps, crossings, traffic lights, benches, bus stops, parking) are already in the repo, so you only need this step to rebuild them from new GIS files.
 
-They come from QGIS shapefiles that are too big for GitHub (about 280 MB). The script reprojects them to WGS84, keeps only Vauban and the few columns the map needs, and writes small GeoJSON files.
+They come from QGIS shapefiles that are too big for GitHub (about 280 MB). The script reprojects them to WGS84 and keeps only Vauban and the columns the map needs. It writes the result as small GeoJSON files.
 
 1. Get the shapefile export from the team. In this project's case it was `vauban_webdata.zip`.
 2. Unzip it next to the project folder, so you have:
@@ -292,11 +289,11 @@ vauban-cim-app/
 | Problem | Fix |
 |---|---|
 | The app still shows demo data after I filled in `.env` | Restart `npm run dev`. Then check Settings: the source switch may be on local |
-| "I am here now" finds no position on a phone | Phones only give GPS over HTTPS, not on a `http://192.168...` address. Test it on the deployed site, or use "I remember a place" |
+| "I am here now" finds no position on a phone | Phones only give GPS over HTTPS, not on a `http://192.168...` address. Test it on the deployed site or use "I remember a place" |
 | Reports are refused with "outside the Vauban area" | The point is outside the boundary from `02_study_area.sql` |
 | Sign-in errors when many people test at once | Raise the anonymous sign-in limit in Supabase → Authentication → Rate Limits |
-| No chat button | `VITE_AGENT_URL` is empty, or `npm run dev` was not restarted |
-| The chat says the assistant is not answering | The assistant server is not running, or `LLM_API_KEY` is missing |
+| No chat button | `VITE_AGENT_URL` is empty or `npm run dev` was not restarted |
+| The chat says the assistant is not answering | The assistant server is not running or `LLM_API_KEY` is missing |
 
 ## More documentation
 
