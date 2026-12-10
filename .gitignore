@@ -9,3 +9,6 @@ agent/.env
 .venv
 __pycache__
 .pytest_cache
+
+# generated files
+tools/tutorial-video/out/

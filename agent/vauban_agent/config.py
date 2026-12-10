@@ -9,7 +9,8 @@ from .llm import GROQ_URL
 
 AGENT_DIR = Path(__file__).resolve().parent.parent
 REPO_DIR = AGENT_DIR.parent
-load_dotenv(AGENT_DIR / ".env")
+load_dotenv(AGENT_DIR / ".env")   # optional per-agent overrides, read first so they win
+load_dotenv(REPO_DIR / ".env")    # the one project config file (see .env.example at the repo root)
 
 
 def _int(name: str, default: int) -> int:
@@ -80,13 +81,13 @@ class Settings:
     embed_model: str = field(default_factory=lambda: _env("EMBED_MODEL"))
     embed_api_key: str = field(default_factory=lambda: _env("EMBED_API_KEY", "LLM_API_KEY", "GROQ_API_KEY"))
     # the same public values the web app uses: the agent only ever sees what the public map shows
-    supabase_url: str = field(default_factory=lambda: os.getenv("SUPABASE_URL", ""))
-    supabase_anon_key: str = field(default_factory=lambda: os.getenv("SUPABASE_ANON_KEY", ""))
+    supabase_url: str = field(default_factory=lambda: _env("SUPABASE_URL", "VITE_SUPABASE_URL"))
+    supabase_anon_key: str = field(default_factory=lambda: _env("SUPABASE_ANON_KEY", "VITE_SUPABASE_ANON_KEY"))
     # where the map layers, translations and docs are; in Docker they are copied next to the code
     data_dir: Path = field(default_factory=lambda: Path(os.getenv("DATA_DIR", REPO_DIR / "public" / "data")))
     app_dir: Path = field(default_factory=lambda: Path(os.getenv("APP_DIR", REPO_DIR)))
     allowed_origins: tuple[str, ...] = field(default_factory=lambda: tuple(
-        o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()))
+        o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()))
     # the endpoint is public and every question costs an LLM call, so it is rate limited
     rate_per_minute: int = field(default_factory=lambda: _int("RATE_PER_MINUTE", 6))
     rate_per_day: int = field(default_factory=lambda: _int("RATE_PER_DAY", 60))

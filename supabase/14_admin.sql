@@ -7,7 +7,7 @@
 --     It must be a normal account, NOT an anonymous one (anonymous visitors are never admins).
 --  2) Replace YOUR_ADMIN_EMAIL@example.com below with that email (Alfred does this, then runs the file).
 --     If you run the file first and the email is wrong, nothing breaks: just fix the email and run it again.
--- The admin page is /admin.html on the site.
+-- Open the admin view in the app: type /adminview in the search box and press Enter.
 
 create extension if not exists postgis with schema extensions;
 create schema if not exists private;

@@ -24,7 +24,7 @@ The script does five jobs: **read** the binary files, **convert** the coordinate
 ## 1. Run it yourself, from zero
 
 1. **Install Node.js** (version 20 or newer) from nodejs.org. Check it with `node -v` in a terminal.
-2. **Open a terminal in the project folder:** `cd /Users/alfred/YES/vauban-cim-app`
+2. **Open a terminal in the project folder:** `cd vauban-cim-app`
 3. **Install the two libraries the script needs** (only once): `npm install`
    The libraries are listed in `package.json`: `shapefile` (reads QGIS files) and `proj4` (converts coordinates).
 4. **Check the QGIS files are in the folder `Vauban_Webdata/` next to the project folder** (the `.shp`, `.dbf` and `.prj` files together). It is kept outside the repo because it is too big for GitHub. If it is somewhere else, run `VAUBAN_DATA=/path/to/Vauban_Webdata npm run data`.

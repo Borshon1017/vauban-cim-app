@@ -122,7 +122,18 @@ export function createLocalDb({ store, demoUrl } = {}) {
     try { const r = await fetch(demoUrl || (import.meta.env.BASE_URL + 'data/demo-db.json'), { cache: 'no-cache' }); if (r.ok) demo = await r.json(); } catch { /* offline: stays empty */ }
     if (!demo || !Array.isArray(demo.feedback)) return { feedback: [], obstacles: [] };
     const now = Date.now(), start = dayStartMs(now), span = Math.max(60000, now - start - 60000);
-    const stamp = (r) => { const ms = Math.round(start + (Number(r.t) || 0.5) * span), iso = new Date(ms).toISOString(); const { t, ...row } = r; return { ...row, created_at: iso, occurred_at: iso, time_of_day: row.time_of_day || todOfHour(parisHour(ms)) }; };
+    // "f" (0 to 1) places a row between demo.since (first day of data collection) and today, at hour "h" (Paris);
+    // a time later than now today is squeezed into the part of today already gone. Older demo files use "t" (0 to 1 into today).
+    const since = /^\d{4}-\d{2}-\d{2}$/.test(demo.since || '') ? parisToMs(demo.since, 12) : start;
+    const nDays = Math.max(0, Math.round((start + 12 * 3600000 - since) / 86400000));
+    const when = (r) => {
+      if (r.f == null) return Math.round(start + (Number(r.t) || 0.5) * span);
+      const f = Math.min(1, Math.max(0, Number(r.f) || 0)), back = Math.round((1 - f) * nDays);
+      const h = Math.min(23.99, Math.max(0, Number(r.h) || 12)), day = parisDay(now - back * 86400000);
+      const ms = parisToMs(day, Math.floor(h), Math.floor((h % 1) * 60));
+      return ms < now - 60000 ? ms : Math.round(start + (h / 24) * span);
+    };
+    const stamp = (r) => { const ms = when(r), iso = new Date(ms).toISOString(); const { t, f, h, ...row } = r; return { ...row, created_at: iso, occurred_at: iso, time_of_day: todOfHour(parisHour(ms)) }; };
     return { feedback: demo.feedback.map(stamp), obstacles: (demo.obstacles || []).map(stamp) };
   }
   const allRows = () => [...state.feedback, ...state.obstacles];
