@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/brand/vaubango.png" alt="Vauban GO logo" width="96">
+<img src="public/brand/vaubango.png" alt="Vauban GO logo" width="380">
 
 # Vauban GO
 
@@ -306,6 +306,6 @@ vauban-cim-app/
 ---
 
 <div align="center">
-<img src="public/brand/junia.png" alt="JUNIA" height="40"><br>
+<img src="public/brand/junia.png" alt="JUNIA" width="220"><br>
 <sub>A student project at JUNIA, Lille, for the NextGenMobility research project.</sub>
 </div>
